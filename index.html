@@ -1,0 +1,2188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Tie Dye Simulator - Design It, Then Dye It</title>
+<meta name="description" content="Pick a pattern and colors. See a likely result. Get exact fold, dye, and shopping steps." />
+<meta name="theme-color" content="#17171f" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Tie Dye Simulator" />
+<meta property="og:description" content="Design tie dye here. Then dye it for real with guided steps." />
+<meta property="og:url" content="https://nitrocode.github.io/tie-dye-simulator/" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  button,select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.5rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#eef0f6;--surface:#fff;--surface2:#f6f7fb;--ink:#17171f;--muted:#5b5e6e;
+    --line:#dcdfe9;--accent:#17171f;--accent-ink:#fff;--stage:#fbfbfe;
+    --warn-bg:#fff4e0;--warn-ink:#7a4a00;--ok-bg:#e7f6ec;--ok-ink:#14532d;--radius:20px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#101016;--surface:#1a1a23;--surface2:#22222e;--ink:#f2f2f7;--muted:#a6a9ba;
+    --line:#32323f;--accent:#f2f2f7;--accent-ink:#14141c;--stage:#23232f;
+    --warn-bg:#3a2c10;--warn-ink:#ffd58a;--ok-bg:#14301f;--ok-ink:#9fe3b6}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;line-height:1.45}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+  h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;line-height:1.05;margin:0}
+  h1{font-size:clamp(2rem,5.2vw,3.4rem);font-weight:800}
+  h1 .grad{background:linear-gradient(92deg,#e63946,#f4842c 28%,#f2c230 48%,#2a9d5c 68%,#2f6fd0 86%,#7b4bb7);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin:6px 0 16px}
+  .hero p{max-width:36rem;color:var(--muted);margin:10px 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:"IBM Plex Mono",monospace;font-size:.78rem;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 20px}
+  .flow span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:600;font-size:.86rem}
+  .flow i{color:var(--muted);font-style:normal}
+  .studio{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:20px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .preview-card{position:sticky;top:14px}
+  .stage{position:relative;border-radius:16px;background:var(--stage);background-image:radial-gradient(var(--line) 1.2px,transparent 1.3px);background-size:22px 22px;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:auto;aspect-ratio:1;cursor:crosshair;touch-action:manipulation}
+  .stage canvas:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+  .stage-hint{position:absolute;left:12px;bottom:12px;font-size:.8rem;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);pointer-events:none;max-width:calc(100% - 24px)}
+  .likely{position:absolute;right:12px;top:12px;font-size:.78rem;font-weight:700;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .preview-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px}
+  .preview-meta .name{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.15rem}
+  .sub{color:var(--muted);font-size:.88rem}
+  .swatch-strip{display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .swatch-strip span{width:26px;height:22px;display:block}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button{font:inherit;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:10px 16px;cursor:pointer}
+  button:hover{transform:translateY(-1px)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .controls{display:grid;gap:20px}
+  .controls h2{font-size:1.05rem;font-weight:700;margin-bottom:4px}
+  .hint{color:var(--muted);font-size:.88rem;margin:0 0 12px}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px}
+  .pill-row button{border-radius:999px;padding:9px 15px}
+  .field-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .field-grid label{font-weight:600;font-size:.86rem;display:grid;gap:6px}
+  select{font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:9px 10px;width:100%}
+  .search{width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:10px 14px;margin-bottom:10px}
+  .pattern-scroll{max-height:560px;overflow-y:auto;padding-right:4px;margin-top:12px}
+  .pattern-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pattern-btn{padding:8px;text-align:left;border-radius:16px;background:var(--surface2)}
+  .pattern-btn canvas{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#fff}
+  .pattern-btn .pname{display:block;font-weight:700;margin-top:8px;font-size:.92rem}
+  .pattern-btn .pdiff{display:block;color:var(--muted);font-size:.76rem;font-weight:500}
+  .pattern-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .pattern-btn[aria-pressed="true"] .pdiff{color:var(--accent-ink);opacity:.75}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .preset{padding:8px;text-align:left;border-radius:14px;background:var(--surface2)}
+  .preset .strip{display:flex;border-radius:8px;overflow:hidden;height:26px}
+  .preset .strip span{flex:1}
+  .preset .pname{display:block;font-size:.85rem;font-weight:700;margin-top:7px}
+  .color-slots{display:flex;flex-wrap:wrap;gap:10px}
+  .slot{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:6px 8px 6px 6px;background:var(--surface2)}
+  .slot input[type="color"]{width:46px;height:46px;border:none;border-radius:10px;padding:0;background:none;cursor:pointer}
+  .slot .meta{line-height:1.2}
+  .slot .cname{font-weight:700;font-size:.88rem;display:block}
+  .slot .chex{font-family:"IBM Plex Mono",monospace;font-size:.75rem;color:var(--muted)}
+  .slot .remove{border:none;background:none;padding:6px 8px;color:var(--muted);min-width:36px}
+  .slider-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+  .slider-row label{font-weight:600;font-size:.95rem}
+  .slider-row .val{font-family:"IBM Plex Mono",monospace;font-size:.82rem;color:var(--muted)}
+  .slider-row input[type="range"]{grid-column:1/-1;width:100%;accent-color:var(--ink);height:36px;margin:0}
+  .slider-row .ends{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:.76rem;margin-top:-6px}
+  .slider-row .effect{grid-column:1/-1;color:var(--muted);font-size:.82rem;margin-top:-2px}
+  .predicted{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .gallery{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .gallery:empty{display:none}
+  .saved{width:92px}
+  .saved .thumb{padding:0;overflow:hidden;border-radius:12px;width:92px;height:92px;background:var(--stage)}
+  .saved img{width:100%;height:100%;object-fit:cover;display:block}
+  .saved .cmp{width:92px;padding:6px 4px;font-size:.78rem;margin-top:6px}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .compare figure{margin:0}
+  .compare img{width:100%;border-radius:14px;border:1px solid var(--line);display:block;background:var(--stage)}
+  .compare figcaption{font-weight:600;font-size:.88rem;margin-top:6px}
+  .code-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .code-row input{flex:1;min-width:180px;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:10px 12px}
+  .recipe{margin-top:20px}
+  .recipe-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px}
+  .recipe h2,.plan h2{font-size:1.5rem;font-weight:800}
+  .recipe h3,.plan h3{font-size:1rem;font-weight:700;margin:18px 0 8px}
+  .facts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .fact{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.88rem}
+  .fact b{display:block;font-size:1rem}
+  .fact span{color:var(--muted);font-size:.78rem}
+  ul.supplies{margin:0;padding-left:1.15rem}
+  ul.supplies li{margin:5px 0}
+  ol.steps{margin:0;padding-left:1.4rem}
+  ol.steps li{margin:8px 0;padding:4px 8px;border-radius:10px}
+  ol.steps li.active{background:var(--ok-bg);color:var(--ok-ink);font-weight:600}
+  ol.steps li.done{color:var(--muted);text-decoration:line-through}
+  .map-wrap{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+  .map-wrap canvas{width:min(300px,100%);height:auto}
+  .map-wrap p{color:var(--muted);font-size:.86rem;margin:10px 0 0}
+  .order-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .order-list li{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+  .order-list .dot{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);flex:none}
+  .order-list .where{color:var(--muted);font-size:.86rem;margin-left:auto;text-align:right}
+  .callout{border-radius:14px;padding:12px 14px;margin-top:14px;font-size:.92rem}
+  .callout.warn{background:var(--warn-bg);color:var(--warn-ink)}
+  .callout.ok{background:var(--ok-bg);color:var(--ok-ink)}
+  .callout[hidden]{display:none}
+  .plan{margin-top:20px}
+  .plan p,.plan li{color:var(--muted);font-size:.94rem}
+  .plan ul{margin:0;padding-left:1.15rem}
+  .plan li{margin:6px 0}
+  .plan a{color:var(--ink);font-weight:600}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.92rem}
+  th,td{text-align:left;padding:10px;border-top:1px solid var(--line);vertical-align:top}
+  th{font-family:"Bricolage Grotesque",sans-serif}
+  td{color:var(--muted)}
+  td:first-child{color:var(--ink);font-weight:600}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--accent);color:var(--accent-ink);padding:11px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:20;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .net-status{margin:0 0 14px}
+  .shop-list{display:grid;gap:8px;margin-top:10px}
+  .shop-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+  .shop-row .what{font-weight:600;margin-right:auto}
+  .shop-row a{color:var(--ink);font-weight:700}
+  .disclosure{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:14px}
+  .pro-box{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+  @media (max-width:920px){
+    .studio{grid-template-columns:1fr}
+    .preview-card{position:static}
+    .recipe-grid{grid-template-columns:1fr}
+    .presets{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:560px){
+    .pattern-grid{grid-template-columns:repeat(2,1fr)}
+    .field-grid{grid-template-columns:1fr}
+    table,thead,tbody,tr,th,td{display:block}
+    thead{display:none}
+    tr{border-top:1px solid var(--line);padding:8px 0}
+    td{border-top:none;padding:4px 0}
+    .wrap{padding:14px 12px 48px}
+    .card{padding:14px}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Design it here.<br><span class="grad">Dye it for real.</span></h1>
+      <p>This tool turns a design into dye steps. It plans the fold, resist, dye, and shopping list.</p>
+      <p>It also guides dye day. Then you compare your result photo.</p>
+    </div>
+    <div class="chips" aria-label="App facts">
+      <span class="chip">41 patterns</span>
+      <span class="chip">7 items</span>
+      <span class="chip">2 to 6 colors</span>
+      <span class="chip">Guided dye day</span>
+      <span class="chip">Saves on this device</span>
+    </div>
+  </header>
+
+  <nav class="flow" aria-label="Design to dye flow">
+    <span>1. Intent</span><i aria-hidden="true">&rarr;</i>
+    <span>2. Fold plan</span><i aria-hidden="true">&rarr;</i>
+    <span>3. Resist plan</span><i aria-hidden="true">&rarr;</i>
+    <span>4. Dye plan</span><i aria-hidden="true">&rarr;</i>
+    <span>5. Shopping list</span><i aria-hidden="true">&rarr;</i>
+    <span>6. Dye day</span><i aria-hidden="true">&rarr;</i>
+    <span>7. Compare result</span>
+  </nav>
+
+  <p class="sub net-status" id="netStatus" role="status">Online. Designs save on this device.</p>
+
+  <div class="studio">
+    <section class="card preview-card" aria-label="Preview">
+      <div class="stage">
+        <canvas id="preview" width="1000" height="1000" tabindex="0" role="img"
+          aria-label="Tie dye preview. Use arrow keys to move the pattern center."></canvas>
+        <span class="likely" id="likelyLabel">Likely result</span>
+        <span class="stage-hint" id="stageHint">Tap the item to move the center.</span>
+      </div>
+      <div class="preview-meta">
+        <div>
+          <div class="name" id="designName">Rainbow Spiral Tee</div>
+          <div class="sub" id="designSub">Spiral pattern. Six colors.</div>
+          <div class="sub" id="centerReadout"></div>
+        </div>
+        <div class="swatch-strip" id="swatchStrip" aria-hidden="true"></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btnVariation" type="button">New variation</button>
+        <button id="btnUndo" type="button">Undo</button>
+        <button id="btnView" type="button" aria-pressed="false">Show back</button>
+        <button id="btnDownload" type="button">Download PNG</button>
+        <button id="btnSave" type="button">Save design</button>
+        <button id="btnShare" type="button">Copy share link</button>
+        <button id="btnInstall" type="button" hidden>Install app</button>
+      </div>
+      <div class="gallery" id="gallery" aria-label="Saved designs on this device"></div>
+      <p class="sub" id="galleryNote" style="margin:10px 0 0" hidden>Saved designs stay on this device. Tap one to load it. Tap Compare on two designs to view both.</p>
+      <div class="compare" id="compareArea" hidden></div>
+      <div class="code-row">
+        <button id="btnCopyCode" type="button">Copy design code</button>
+        <input id="codeInput" type="text" placeholder="Paste a design code" aria-label="Paste a design code">
+        <button id="btnLoadCode" type="button">Load code</button>
+      </div>
+      <p class="sub" style="margin:8px 0 0">Share links and codes hold the full design. They hold colors, pattern, center, and seed.</p>
+    </section>
+
+    <div class="controls">
+      <section class="card" aria-label="Intent">
+        <h2>1. State your intent</h2>
+        <p class="hint">Pick the item, fabric, and size. These facts set dye amounts.</p>
+        <div class="pill-row" id="garmentRow"></div>
+        <div class="field-grid">
+          <label>Fabric content
+            <select id="fabricSelect">
+              <option value="cotton">100% cotton</option>
+              <option value="rayon">Rayon or viscose</option>
+              <option value="linen">Linen</option>
+              <option value="blend">50/50 cotton blend</option>
+              <option value="poly">Mostly polyester</option>
+            </select>
+          </label>
+          <label>Fabric weight
+            <select id="weightSelect">
+              <option value="light">Light</option>
+              <option value="medium" selected>Medium</option>
+              <option value="heavy">Heavy</option>
+            </select>
+          </label>
+          <label>Garment size
+            <select id="sizeSelect">
+              <option value="S">Small</option>
+              <option value="M" selected>Medium</option>
+              <option value="L">Large</option>
+              <option value="XL">Extra large</option>
+              <option value="2XL">2XL</option>
+            </select>
+          </label>
+        </div>
+        <div class="callout warn" id="fabricWarn" hidden></div>
+      </section>
+
+      <section class="card" aria-label="Fold plan">
+        <h2>2. Choose the fold plan</h2>
+        <p class="hint">This catalog holds 41 common patterns. No list can hold every local variant.</p>
+        <input class="search" id="patternSearch" type="search" placeholder="Search patterns, like heart or ice" aria-label="Search patterns">
+        <div class="pill-row" id="familyRow"></div>
+        <div class="pattern-scroll">
+          <div class="pattern-grid" id="patternGrid"></div>
+          <p class="hint" id="patternEmpty" hidden>No pattern matches that search. Clear the search to see all patterns.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Dye plan">
+        <h2>3. Choose the dye plan</h2>
+        <p class="hint">Start with a set. Then tap a color to change it.</p>
+        <div class="presets" id="presetGrid"></div>
+        <div class="color-slots" id="colorSlots"></div>
+        <div class="actions">
+          <button id="btnAddColor" type="button">Add color</button>
+          <button id="btnShuffle" type="button">Shuffle order</button>
+          <button id="btnSurprise" type="button">Surprise me</button>
+        </div>
+        <div class="callout warn" id="muddyWarn" hidden></div>
+        <h3 style="font-size:.95rem;margin:16px 0 8px">Base fabric color</h3>
+        <div class="pill-row" id="baseRow"></div>
+        <p class="hint" id="baseNote" style="margin-top:10px">White fabric gives the brightest result.</p>
+      </section>
+
+      <section class="card" aria-label="Resist and cure plan">
+        <h2>4. Set resist and cure</h2>
+        <p class="hint">Each control matches a real choice at the dye table.</p>
+        <div id="sliders"></div>
+        <div class="predicted" id="predicted" aria-label="Predicted dye effects"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card recipe" aria-label="Shopping list and dye day">
+    <h2>5 and 6. Shop, then dye</h2>
+    <p style="color:var(--muted);margin:8px 0 0">Follow one dye sequence only. The list below gives that sequence.</p>
+    <div class="facts" id="recipeFacts"></div>
+    <div class="recipe-grid" style="margin-top:16px">
+      <div>
+        <h3>Placement map</h3>
+        <div class="map-wrap">
+          <canvas id="placementMap" width="560" height="560" aria-label="Diagram of dye placement"></canvas>
+          <p id="mapCaption"></p>
+        </div>
+        <div class="callout ok" id="exactNote"></div>
+        <h3>Dye order</h3>
+        <p style="color:var(--muted);font-size:.9rem;margin:0 0 10px">Apply colors in this order. Light colors go first.</p>
+        <ol class="order-list" id="orderList"></ol>
+        <h3>Dye brand match</h3>
+        <p style="color:var(--muted);font-size:.92rem;margin:0">Buy fiber reactive dye for cotton and rayon. Match each screen color to the maker chart hue. Screen colors never match dye exactly. Dye one test swatch first. Record the brand, color name, and powder amount.</p>
+      </div>
+      <div>
+        <h3>Shopping list</h3>
+        <ul class="supplies" id="supplyList"></ul>
+        <p class="disclosure">Disclosure: these shopping links may earn a commission later. No affiliate tag is active yet. You pay the same price either way.</p>
+        <div class="shop-list" id="shopLinks" aria-label="Shopping links for this design"></div>
+        <h3>Safety</h3>
+        <ul class="supplies" id="safetyList"></ul>
+        <h3>Guided dye day</h3>
+        <ol class="steps" id="stepList"></ol>
+        <div class="actions">
+          <button id="btnNextStep" type="button">Start step 1</button>
+          <button id="btnResetSteps" type="button">Reset steps</button>
+        </div>
+        <div class="callout ok" id="recipeTip"></div>
+        <div class="actions">
+          <button class="primary" id="btnCopyRecipe" type="button">Copy recipe</button>
+          <button id="btnDownloadRecipe" type="button">Download recipe</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card plan" aria-label="Compare your result">
+    <h2>7. Compare your result</h2>
+    <p>Add a photo of your finished item. The photo stays on this device. Compare color, white lines, and center placement.</p>
+    <div class="actions">
+      <label for="photoInput" style="font-weight:600">Result photo</label>
+      <input id="photoInput" type="file" accept="image/*">
+      <button id="btnClearPhoto" type="button" hidden>Remove photo</button>
+    </div>
+    <div class="compare" id="photoCompare" hidden>
+      <figure><img id="photoPreviewImg" alt="Your design preview"><figcaption>Preview</figcaption></figure>
+      <figure><img id="photoResultImg" alt="Photo of your finished tie dye item"><figcaption>Your result</figcaption></figure>
+    </div>
+    <p id="photoNote" hidden>Note one change for next time. Change one input only. Then compare again.</p>
+  </section>
+
+  <section class="card plan" aria-label="Group dye day planner">
+    <h2>Plan a group dye day</h2>
+    <p>Pick a group size. The supply list scales for you.</p>
+    <div class="pill-row" id="batchRow">
+      <button type="button" data-batch="10" aria-pressed="true">10 shirts</button>
+      <button type="button" data-batch="25" aria-pressed="false">25 shirts</button>
+      <button type="button" data-batch="50" aria-pressed="false">50 shirts</button>
+    </div>
+    <div class="facts" id="batchFacts"></div>
+    <p id="batchNote"></p>
+  </section>
+
+  <section class="card plan" aria-label="Pro">
+    <h2>Pro is coming</h2>
+    <p>Core patterns stay free. Pro will add cloud saves and print sheets.</p>
+    <div class="pro-box">
+      <p id="proCopy">Tap below to show interest. No payment runs today.</p>
+      <div class="actions">
+        <button class="primary" id="btnPro" type="button">I want Pro</button>
+      </div>
+      <p id="proNote" hidden>Thanks. We noted your interest.</p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ---------- Data ---------- */
+var GARMENTS={
+  tee:{name:"T-shirt",label:"Tee",dyeOz:12,width:20,length:28,item:"cotton T-shirt"},
+  hoodie:{name:"Hoodie",label:"Hoodie",dyeOz:20,width:22,length:28,item:"cotton hoodie"},
+  tote:{name:"Tote bag",label:"Tote",dyeOz:8,width:15,length:16,item:"cotton tote bag"},
+  socks:{name:"Socks",label:"Socks",dyeOz:6,width:4,length:14,item:"pair of cotton socks"},
+  tapestry:{name:"Tapestry",label:"Tapestry",dyeOz:24,width:58,length:58,item:"cotton tapestry"},
+  bandana:{name:"Bandana",label:"Bandana",dyeOz:5,width:22,length:22,item:"cotton bandana"},
+  onesie:{name:"Baby onesie",label:"Onesie",dyeOz:6,width:9,length:14,item:"cotton baby onesie"}
+};
+var FAMILIES=["All","Twist and pinch","Accordion","Scrunch and immersion","Resist and shibori","Ice and reverse","Motifs"];
+function D(id,name,fam,diff,time,kind,bands,sec,fold,place,tip,exact,loose,extra){
+  return {id:id,name:name,fam:fam,diff:diff,time:time,kind:kind,bands:bands,sec:sec,
+    fold:fold,place:place,tip:tip,exact:exact,loose:loose,extra:extra||[]};
+}
+var ACC=["Lay the damp item flat.","Fold it like a paper fan.","Keep each pleat about two inches wide."];
+var SCR=["Lay the damp item flat.","Scrunch the fabric with both hands.","Make many small folds. Keep it fairly flat."];
+var PATTERNS={};
+[
+D("spiral","Spiral","Twist and pinch","Easy","35 min","bands","3 to 4 rubber bands","Wedge",
+ ["Lay the damp item flat.","Pinch the fabric at your center point.","Twist in one direction. Keep the fabric flat.","Form a flat round disc.","Tuck loose edges under the disc.","Put bands across the disc. Cross them at the center."],
+ "Dye each wedge in dye order. Flip the disc. Repeat on the back.",
+ "Tight bands give sharp white lines.","Center point and wedge order.","Wedge width and white line breaks.",[]),
+D("doubleSpiral","Double spiral","Twist and pinch","Medium","45 min","bands","6 rubber bands","Wedge",
+ ["Mark two center points.","Pinch and twist the left center.","Band that disc in place.","Pinch and twist the right center.","Band the second disc. Keep discs apart."],
+ "Dye left wedges, then right wedges. Use the dye order both times.",
+ "Mirror the twist direction for symmetry.","Two center points.","Wedge width on each disc.",[]),
+D("offsetSpiral","Offset spiral","Twist and pinch","Easy","35 min","bands","3 to 4 rubber bands","Wedge",
+ ["Mark the center off to one side.","Pinch the fabric at that point.","Twist in one direction. Form a disc.","Band across the disc at the center."],
+ "Dye each wedge in dye order. Flip and repeat.",
+ "Offset centers suit chest placement.","Center point and wedge order.","Wedge width and line breaks.",[]),
+D("bullseye","Bullseye","Twist and pinch","Easy","30 min","bands","5 to 7 rubber bands","Ring",
+ ["Lay the damp item flat.","Pinch the fabric at your center point.","Pull the pinch up. Form a tall cone.","Put the first band near the tip.","Add bands down the cone. Space them evenly."],
+ "Dye each ring in dye order. Start at the tip.",
+ "Close bands give thin rings.","Center point and ring order.","Ring width and edge softness.",[]),
+D("sunburst","Sunburst","Twist and pinch","Medium","45 min","bands","7 small rubber bands","Tip",
+ ["Lay the damp item flat.","Pinch a small point. Pull it up.","Wrap a small band near the tip.","Repeat at six more points.","Spread the points across the item."],
+ "Dye each tip first. Then dye rings around each tip.",
+ "Small tight tips give sharp white centers.","Tip count and tip placement.","Ring size around each tip.",[]),
+D("spider","Spider / kumo","Twist and pinch","Hard","60 min","bands","14 small rubber bands","Web ring",
+ ["Pinch many small points in rows.","Wrap each point with a small band.","Keep each raised point short.","Smooth fabric between points."],
+ "Dye rings around each point. Leave thin white webs between rings.",
+ "Many small points give a fine web.","Point grid and color order.","Web width and ring blend.",[]),
+D("stripesH","Horizontal stripes","Accordion","Easy","35 min","bands","6 to 8 rubber bands","Stripe",
+ ACC.concat(["Pleat from bottom to top.","Band across the folded strip. Space bands evenly."]),
+ "Dye each stripe in dye order. Flip and repeat.",
+ "Even pleats give level stripes.","Stripe order and count.","Stripe edge softness.",[]),
+D("stripesV","Vertical stripes","Accordion","Easy","35 min","bands","6 to 8 rubber bands","Stripe",
+ ACC.concat(["Pleat from side to side.","Band across the folded strip. Space bands evenly."]),
+ "Dye each stripe in dye order. Flip and repeat.",
+ "Vertical stripes suit long items.","Stripe order and count.","Stripe edge softness.",[]),
+D("stripesD","Diagonal stripes","Accordion","Easy","35 min","bands","6 to 8 rubber bands","Stripe",
+ ACC.concat(["Pleat on a diagonal line.","Band across the folded strip. Space bands evenly."]),
+ "Dye each stripe in dye order. Flip and repeat.",
+ "A steep diagonal reads bold on tees.","Stripe order and angle.","Stripe edge softness.",[]),
+D("chevron","Chevron / V fold","Accordion","Medium","45 min","bands","6 to 8 rubber bands","Chevron band",
+ ["Fold the item in half lengthwise.","Pleat it like a fan from the fold.","Keep pleats even and tight.","Band across the folded strip."],
+ "Dye each band in dye order. Flip and repeat.",
+ "A sharp center fold gives a sharp V.","V shape and band order.","Band width at the edges.",[]),
+D("diamond","Diamond / kaleidoscope","Accordion","Medium","50 min","bands","6 rubber bands and string","Diamond ring",
+ ["Fold the item in half twice.","Fold the corner into a triangle.","Pleat the triangle like a fan.","Band across the folded wedge."],
+ "Dye each section in dye order. Flip and repeat.",
+ "Tight folds give mirror symmetry.","Mirror layout and ring order.","Edge detail in each repeat.",[]),
+D("mandala","Mandala","Accordion","Hard","60 min","bands","String and 6 rubber bands","Petal ring",
+ ["Fold the item in half, then in quarters.","Fold it into a narrow wedge.","Band rings along the wedge.","Add string wraps between bands."],
+ "Dye each ring in dye order. Work from tip to edge.",
+ "String wraps add fine white detail.","Petal count and ring order.","Fine line breaks.",["Waxed string or sinew"]),
+D("heart","Heart","Accordion","Medium","50 min","bands","String and 4 rubber bands","Heart ring",
+ ["Fold the item in half lengthwise.","Draw half a heart on the fold.","Pleat along the heart line.","Bind tight on the drawn line.","Band the rest in sections."],
+ "Dye inside the heart first. Then dye outside sections.",
+ "A tight line bind makes the heart read clearly.","Heart shape and placement.","Color blend outside the heart.",["Washable marker","Waxed string"]),
+D("rainbowArch","Rainbow arch","Accordion","Easy","35 min","bands","6 rubber bands","Arch band",
+ ["Fold the item in half lengthwise.","Pleat from the bottom edge upward.","Curve the pleats into an arch.","Band across the arch in sections."],
+ "Dye each arch band in dye order. Flip and repeat.",
+ "Keep the arch base wide and flat.","Arch shape and band order.","Band width near the base.",[]),
+D("box","Square / box fold","Accordion","Medium","45 min","bands","6 rubber bands","Square ring",
+ ["Fold the item into a square packet.","Pleat the packet like a fan.","Band across the folded packet.","Keep corners square and flat."],
+ "Dye each section in dye order. Flip and repeat.",
+ "Flat corners give crisp square rings.","Square rings and order.","Corner color blend.",[]),
+D("triangle","Triangle fold","Accordion","Medium","45 min","bands","6 rubber bands","Triangle ring",
+ ["Fold the item into a large triangle.","Pleat the triangle like a fan.","Band across the folded wedge.","Keep the point sharp."],
+ "Dye each section in dye order. Flip and repeat.",
+ "A sharp point gives a sharp center.","Triangle rings and order.","Edge blend at the base.",[]),
+D("crumple","Crumple","Scrunch and immersion","Easiest","25 min","bands","4 to 6 rubber bands","Patch",
+ SCR.concat(["Shape it into a loose round cake.","Wrap bands around the cake. Hold shape only."]),
+ "Dye in loose patches. Leave some white gaps.",
+ "Crumple hides mistakes well.","Color set only.","Patch shape and white gaps.",[]),
+D("marble","Marble","Scrunch and immersion","Easy","30 min","bands","String or 4 rubber bands","Vein zone",
+ SCR.concat(["Make finer folds than crumple.","Wrap string around the bundle.","Keep pressure uneven."]),
+ "Dye zones in dye order. Leave thin white veins.",
+ "Fine folds give fine veins.","Color set only.","Vein path and width.",["Waxed string"]),
+D("galaxy","Galaxy","Scrunch and immersion","Medium","40 min","immersion","No bands needed","Nebula zone",
+ ["Start with a dark or black item.","Scrunch it into a flat cake.","Add pale dye in loose clouds.","Flick tiny white drops last."],
+ "Layer deep colors first. Add bright clouds last.",
+ "Tiny pale flecks read as stars.","Dark base and color set.","Cloud shape and star flecks.",["Small spray bottle"]),
+D("ombre","Ombre dip","Scrunch and immersion","Easy","30 min","dip","No bands needed","Dip zone",
+ ["Hang the damp item over a tray.","Mix dye in a deep container.","Dip the lower part first.","Lift it slowly in stages.","Hold each stage for two minutes."],
+ "Use one color, or layer colors by depth.",
+ "Slow lifts give smooth gradients.","Gradient direction.","Blend height between colors.",["Deep dye container","Hanger or clips"]),
+D("lowWater","Low-water immersion","Scrunch and immersion","Easy","25 min","immersion","No bands needed","Pool zone",
+ ["Scrunch the item into a small tub.","Add dye with very little water.","Press fabric into the dye pool.","Turn it once halfway."],
+ "Pour colors in dye order. Let pools form.",
+ "Less water gives stronger color splits.","Color set only.","Pool shape and split colors.",["Small tub with lid"]),
+D("gravity","Gravity dye","Scrunch and immersion","Medium","40 min","dip","Clips and a rack","Flow zone",
+ ["Clip the damp item to a rack.","Tilt the rack at a steep angle.","Apply dye at the top edge.","Let dye run down the fabric."],
+ "Apply colors at the top in dye order.",
+ "More tilt gives longer streaks.","Flow direction.","Streak length and width.",["Clips","Tilted rack"]),
+D("geode","Geode","Resist and shibori","Hard","70 min","bands","Waxed sinew, many wraps","Geode ring",
+ ["Pinch a center point. Pull up a cone.","Wrap sinew tight in close rings.","Pull each wrap very tight.","Repeat for a second center if wanted."],
+ "Dye each ring in dye order. Keep white lines between rings.",
+ "Very tight wraps make the white lines.","Ring order and center.","Line breaks and ring width.",["Waxed sinew"]),
+D("honeycomb","Honeycomb / wigwag","Resist and shibori","Hard","70 min","bands","String and 8 rubber bands","Wigwag band",
+ ["Pleat the item like a fan.","Band it in even sections.","Shift each section sideways.","Alternate the shift direction."],
+ "Dye each band in dye order. Flip and repeat.",
+ "Even shifts give even zigzags.","Zigzag rhythm and order.","Zigzag sharpness.",["Waxed string"]),
+D("itajime","Itajime clamp","Resist and shibori","Medium","45 min","clamp","Wood blocks and clamps","Clamp tile",
+ ["Fold the item into a square packet.","Place wood shapes on both sides.","Clamp the packet tight.","Keep edges aligned."],
+ "Dip or dye the exposed edges. Use dye order by edge.",
+ "Tight clamps give sharp white shapes.","Tile layout and shape.","Edge bleed under blocks.",["Wood blocks or acrylic shapes","Spring clamps"]),
+D("arashi","Arashi pole wrap","Resist and shibori","Hard","60 min","pole","String and a pole","Diagonal band",
+ ["Wrap damp fabric around a pole.","Wrap string around it in spirals.","Scrunch fabric down the pole.","Compress it into tight folds."],
+ "Dye along the pole in dye order. Rotate as you go.",
+ "Tight scrunch gives fine diagonal lines.","Diagonal direction.","Line spacing and blend.",["PVC pole or bottle","String"]),
+D("kanoko","Kanoko polka dot","Resist and shibori","Medium","55 min","bands","20 small rubber bands","Dot ring",
+ ["Pinch small points in a grid.","Band each point near its base.","Keep points even in size.","Smooth fabric between points."],
+ "Dye around each dot. Keep dot centers pale.",
+ "Even points give even dots.","Dot grid and color order.","Dot size and edge softness.",[]),
+D("miura","Miura looped binding","Resist and shibori","Hard","70 min","stitch","Thread and a needle","Loop row",
+ ["Mark rows across the damp item.","Stitch loops along each row.","Pull each thread to gather fabric.","Knot threads to hold gathers."],
+ "Dye rows in dye order. Keep gathered lines pale.",
+ "Even loops give even scallops.","Row order and spacing.","Scallop depth.",["Strong thread","Needle"]),
+D("nui","Nui stitch resist","Resist and shibori","Hard","80 min","stitch","Thread and a needle","Stitch zone",
+ ["Draw your line design in washable marker.","Stitch along each drawn line.","Pull threads tight to gather fabric.","Knot each thread end."],
+ "Dye zones in dye order. Stitched lines stay pale.",
+ "Tight gathers give white lines.","Line design placement.","Line width and breaks.",["Strong thread","Needle","Washable marker"]),
+D("mokume","Mokume wood grain","Resist and shibori","Hard","70 min","stitch","Thread and a needle","Grain band",
+ ["Stitch wavy parallel rows.","Pull threads to gather fabric.","Keep rows close together.","Knot each thread end."],
+ "Dye bands in dye order. Grain lines stay pale.",
+ "Close rows give fine grain.","Grain direction.","Grain wave and spacing.",["Strong thread","Needle"]),
+D("iceOver","Ice dye, dye over ice","Ice and reverse","Medium","30 min","ice","No bands. Rack and ice.","Powder zone",
+ ["Scrunch the damp item on a rack.","Put the rack over a deep tray.","Cover fabric with ice cubes.","Sprinkle dry dye on the ice."],
+ "Put light powder down first. Add dark powder last.",
+ "Ice melt splits many dye colors.","Powder zones only.","Melt path and color splits.",["One bag of ice cubes"]),
+D("iceUnder","Ice dye, dye under ice","Ice and reverse","Medium","35 min","ice","No bands. Rack and ice.","Powder zone",
+ ["Scrunch the damp item on a rack.","Sprinkle dry dye on fabric first.","Cover fabric with ice cubes.","Let melt water carry dye down."],
+ "Put powder in zones. Use dye order by zone.",
+ "Dye under ice gives deeper, moodier color.","Powder zones only.","Melt path and color splits.",["One bag of ice cubes"]),
+D("snow","Snow dye","Ice and reverse","Medium","30 min","ice","No bands. Rack and snow.","Powder zone",
+ ["Scrunch the damp item on a rack.","Cover fabric with clean snow.","Sprinkle dry dye on the snow.","Let snow melt on its own."],
+ "Put light powder down first. Add dark powder last.",
+ "Snow melts slower than ice. Colors stay soft.","Powder zones only.","Melt path and color splits.",["Clean snow or shaved ice"]),
+D("bleachReverse","Bleach reverse","Ice and reverse","Medium","40 min","bleach","Bands plus bleach spray","Discharge zone",
+ ["Start with a black or dark item.","Fold or scrunch it. Band it.","Spray bleach on exposed areas.","Watch color lift. Rinse fast."],
+ "Rinse well. Then dye pale areas if wanted.",
+ "Bleach keeps working until you rinse.","Dark base and fold shape.","Lift speed and final tone.",["Bleach spray","Spray bottle"]),
+D("colorRemover","Color-remover reverse","Ice and reverse","Medium","45 min","bleach","Bands plus color remover","Discharge zone",
+ ["Start with a colored item.","Fold or scrunch it. Band it.","Apply color remover to exposed areas.","Rinse when color lifts enough."],
+ "Rinse well. Then dye pale areas in dye order.",
+ "Color remover suits some fabrics better than bleach.","Dark base and fold shape.","Lift amount and final tone.",["Color remover powder"]),
+D("peace","Peace sign","Motifs","Medium","55 min","motif","String and 4 rubber bands","Motif zone",
+ ["Draw a peace sign in washable marker.","Pleat along the circle line.","Bind tight on drawn lines.","Band the outside in sections."],
+ "Dye inside sections first. Then dye the background.",
+ "Tight line binds keep lines white.","Symbol shape and placement.","Background blend.",["Washable marker","Waxed string"]),
+D("star","Star","Motifs","Medium","50 min","motif","String and 4 rubber bands","Star ring",
+ ["Fold the item into a wedge.","Draw a star point on the wedge.","Pleat along the drawn line.","Bind tight on the line."],
+ "Dye star rings in dye order. Then dye background.",
+ "A narrow wedge gives five points.","Star shape and placement.","Point sharpness.",["Washable marker","Waxed string"]),
+D("yinyang","Yin yang","Motifs","Hard","65 min","motif","String and 4 rubber bands","Half zone",
+ ["Draw the circle and S curve.","Pleat along the S curve.","Bind tight on drawn lines.","Band each half in sections."],
+ "Dye one half, then the other half. Keep dots opposite.",
+ "Bind the S curve very tight.","Symbol shape and halves.","Curve edge softness.",["Washable marker","Waxed string"]),
+D("mushroom","Mushroom","Motifs","Medium","55 min","motif","String and 5 rubber bands","Motif zone",
+ ["Draw cap and stem in washable marker.","Pinch small dots on the cap.","Band each dot point.","Bind along cap and stem lines."],
+ "Dye the cap first. Then stem, then background.",
+ "Banded dots stay pale on the cap.","Cap, stem, and dot placement.","Background blend.",["Washable marker","Waxed string"]),
+D("sunflower","Sunflower","Motifs","Medium","55 min","motif","String and 5 rubber bands","Petal ring",
+ ["Pinch the flower center point.","Band a small center disc.","Pleat petals around the center.","Band petal rings in sections."],
+ "Dye center first. Then petals, then background.",
+ "Use a dark center for contrast.","Center and petal layout.","Petal edge softness.",["Waxed string"]),
+D("watermelon","Watermelon","Motifs","Easy","40 min","motif","5 rubber bands","Slice band",
+ ["Fold the item in half.","Pleat it into a half-disc.","Band rings across the half-disc.","Pinch tiny seed points if wanted."],
+ "Dye rind last. Dye flesh bands first.",
+ "A green rind sells the design.","Slice shape and band order.","Seed placement.",[])
+].forEach(function(p){PATTERNS[p.id]=p;});
+var PRESETS=[
+ {name:"Rainbow",colors:["#e63946","#f4842c","#f2c230","#2a9d5c","#2f6fd0","#7b4bb7"]},
+ {name:"Sunset",colors:["#ffd166","#f4842c","#e63946","#9d2c6e","#3d2c8d"]},
+ {name:"Ocean",colors:["#7fe0d4","#2bb3c0","#2f6fd0","#1d3f8f"]},
+ {name:"Pastel",colors:["#f9c6d8","#fde6a8","#b8e6c9","#a8d8f0","#d3bdf0"]},
+ {name:"Earth",colors:["#e0b458","#c96f2e","#8a5a33","#5f7248","#33402a"]},
+ {name:"Neon night",colors:["#d8ff3d","#2dffb3","#22c8ff","#ff3df2"]}
+];
+var BASES=[
+ {name:"White",value:"#ffffff",note:"White fabric gives the brightest result."},
+ {name:"Natural",value:"#f0e6d2",note:"Natural fabric warms every color. Blues may look green."},
+ {name:"Black",value:"#1b1b22",note:"Black fabric needs discharge first. Dye pale areas after."}
+];
+var FABRICS={
+ cotton:{name:"100% cotton",factor:1,warn:""},
+ rayon:{name:"Rayon",factor:1.05,warn:"Rayon takes dye well. Handle wet rayon with care."},
+ linen:{name:"Linen",factor:0.9,warn:"Linen takes dye well. Color may look softer."},
+ blend:{name:"50/50 cotton blend",factor:0.65,warn:"Only the cotton part takes this dye. Expect pale, heathered color."},
+ poly:{name:"Mostly polyester",factor:0.15,warn:"Fiber reactive dye barely colors polyester. Use cotton, rayon, or linen instead."}
+};
+var SIZES={S:{factor:0.85,dim:0.92},M:{factor:1,dim:1},L:{factor:1.15,dim:1.08},XL:{factor:1.3,dim:1.16},"2XL":{factor:1.45,dim:1.24}};
+var WEIGHTS={light:0.85,medium:1,heavy:1.25};
+var state={garment:"tee",pattern:"spiral",colors:PRESETS[0].colors.slice(),
+ scale:0.5,band:0.55,damp:0.5,dyeAmt:0.6,cure:12,warmth:0.5,
+ base:"#ffffff",seed:11,cx:0.5,cy:0.46,view:"front",
+ fabric:"cotton",weight:"medium",size:"M"};
+var familyFilter="All",patternQuery="",stepIndex=-1;
+function derived(st){
+  var cureF=clamp(Math.log(st.cure+1)/Math.log(49),0,1);
+  return {
+    bleed:clamp(0.08+st.damp*0.5+(1-st.band)*0.24-st.dyeAmt*0.08,0,1),
+    white:clamp(st.band*0.8+(1-st.damp)*0.18,0,1),
+    strength:clamp(0.38+st.dyeAmt*0.42+cureF*0.18+st.warmth*0.12,0,1)
+  };
+}
+</script>
+<script>
+"use strict";
+/* ---------- Helpers ---------- */
+function $(id){return document.getElementById(id);}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function lerp(a,b,t){return a+(b-a)*t;}
+function smooth(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+function hexToRgb(hex){var h=hex.replace("#","");return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function rgbToHex(r,g,b){function p(v){return("0"+Math.round(clamp(v,0,255)).toString(16)).slice(-2);}return"#"+p(r)+p(g)+p(b);}
+function luminance(hex){var c=hexToRgb(hex);return(0.299*c[0]+0.587*c[1]+0.114*c[2])/255;}
+function hslOf(hex){
+  var c=hexToRgb(hex),r=c[0]/255,g=c[1]/255,b=c[2]/255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0;
+  if(mx!==mn){var d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r)h=((g-b)/d+(g<b?6:0));else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
+  return{h:h,s:s,l:l};
+}
+function colorName(hex){
+  var c=hslOf(hex);
+  if(c.l>0.93)return"White";if(c.l<0.08)return"Black";
+  if(c.s<0.12)return c.l>0.6?"Light gray":"Gray";
+  var names=[[15,"Red"],[45,"Orange"],[70,"Yellow"],[95,"Lime"],[155,"Green"],[195,"Teal"],[255,"Blue"],[290,"Purple"],[335,"Pink"],[361,"Red"]];
+  var base="Red";
+  for(var i=0;i<names.length;i++){if(c.h<names[i][0]){base=names[i][1];break;}}
+  if(c.l>0.72)return"Pale "+base.toLowerCase();
+  if(c.l<0.28)return"Deep "+base.toLowerCase();
+  return base;
+}
+function mulberry(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var toastTimer=null;
+function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("show");},2400);}
+
+/* ---------- Noise ---------- */
+var NOISE_N=192,noiseFbm=null,noiseRidge=null,sunCenters=[],spiderCenters=[],kanokoCenters=[];
+function buildNoise(seed){
+  var rand=mulberry(seed*7919+13),grids=[];
+  [4,8,16,32].forEach(function(period){
+    var g=new Float32Array(period*period);
+    for(var i=0;i<g.length;i++)g[i]=rand();
+    grids.push({p:period,g:g});
+  });
+  function sampleGrid(gr,x,y){
+    var p=gr.p,xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+    function at(xx,yy){return gr.g[((yy%p+p)%p)*p+((xx%p+p)%p)];}
+    return lerp(lerp(at(xi,yi),at(xi+1,yi),u),lerp(at(xi,yi+1),at(xi+1,yi+1),u),v);
+  }
+  noiseFbm=new Float32Array(NOISE_N*NOISE_N);
+  noiseRidge=new Float32Array(NOISE_N*NOISE_N);
+  for(var y=0;y<NOISE_N;y++)for(var x=0;x<NOISE_N;x++){
+    var fx=x/NOISE_N,fy=y/NOISE_N,sum=0,amp=0.55,tot=0;
+    for(var o=0;o<grids.length;o++){sum+=sampleGrid(grids[o],fx*grids[o].p,fy*grids[o].p)*amp;tot+=amp;amp*=0.55;}
+    var idx=y*NOISE_N+x;
+    noiseFbm[idx]=sum/tot;
+    var r=sampleGrid(grids[2],fx*16+3.7,fy*16+9.1);
+    noiseRidge[idx]=1-Math.abs(2*r-1);
+  }
+  var r2=mulberry(seed*104729+7);
+  sunCenters=[];spiderCenters=[];kanokoCenters=[];
+  for(var k=0;k<7;k++)sunCenters.push({x:0.18+0.64*r2(),y:0.16+0.68*r2()});
+  for(var gy=0;gy<4;gy++)for(var gx=0;gx<4;gx++)
+    spiderCenters.push({x:0.14+gx*0.24+(r2()-0.5)*0.05,y:0.14+gy*0.24+(r2()-0.5)*0.05});
+  for(var ky=0;ky<5;ky++)for(var kx=0;kx<5;kx++)
+    kanokoCenters.push({x:0.12+kx*0.19+(r2()-0.5)*0.03,y:0.12+ky*0.19+(r2()-0.5)*0.03});
+}
+function sampleNoise(field,x,y){
+  var fx=(x-Math.floor(x))*(NOISE_N-1),fy=(y-Math.floor(y))*(NOISE_N-1);
+  var xi=Math.floor(fx),yi=Math.floor(fy),xf=fx-xi,yf=fy-yi;
+  var x2=(xi+1)%NOISE_N,y2=(yi+1)%NOISE_N;
+  return lerp(lerp(field[yi*NOISE_N+xi],field[yi*NOISE_N+x2],xf),
+              lerp(field[y2*NOISE_N+xi],field[y2*NOISE_N+x2],xf),yf);
+}
+function nearestDist(centers,x,y){
+  var best=9;
+  for(var i=0;i<centers.length;i++){
+    var dx=x-centers[i].x,dy=y-centers[i].y,d=dx*dx+dy*dy;
+    if(d<best)best=d;
+  }
+  return Math.sqrt(best);
+}
+function distSeg(px,py,ax,ay,bx,by){
+  var dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  var t=len2?clamp(((px-ax)*dx+(py-ay)*dy)/len2,0,1):0;
+  var ex=ax+t*dx-px,ey=ay+t*dy-py;
+  return Math.sqrt(ex*ex+ey*ey);
+}
+function mirror(v){var m=((v%2)+2)%2;return m<1?m:2-m;}
+
+/* ---------- Pattern fields ---------- */
+function patternField(pattern,x,y,st,der){
+  var n=st.colors.length,dx=x-st.cx,dy=y-st.cy;
+  var r=Math.sqrt(dx*dx+dy*dy);
+  var wob=(sampleNoise(noiseFbm,x*1.6+0.31,y*1.6+0.77)-0.5);
+  var bands=Math.round(lerp(5,15,st.scale));
+  var s=0,resist=1,blendMul=1,line=-1,coverMul=1;
+  function spiralAt(cx,cy,dir){
+    var ddx=x-cx,ddy=y-cy,rr=Math.sqrt(ddx*ddx+ddy*ddy);
+    var wedges=n<=3?n*2:n;
+    return (dir*Math.atan2(ddy,ddx)/(2*Math.PI)+lerp(0.35,2.4,st.scale)*rr)*wedges+wob*der.bleed*1.5;
+  }
+  switch(pattern){
+    case "spiral": case "offsetSpiral": s=spiralAt(st.cx,st.cy,1);break;
+    case "doubleSpiral":
+      s=(x<0.5)?spiralAt(0.3,0.46,1):spiralAt(0.7,0.46,-1);break;
+    case "bullseye": s=r/lerp(0.24,0.075,st.scale)+wob*(0.18+der.bleed*0.7);break;
+    case "sunburst": s=nearestDist(sunCenters,x,y)/lerp(0.16,0.06,st.scale)+wob*der.bleed*0.7;break;
+    case "spider": s=nearestDist(spiderCenters,x,y)/lerp(0.1,0.045,st.scale)+wob*0.3;resist=1.3;break;
+    case "stripesH": s=y*bands+wob*der.bleed*0.8;break;
+    case "stripesV": s=x*bands+wob*der.bleed*0.8;break;
+    case "stripesD": s=(x*0.65+y)*bands*0.8+wob*der.bleed*0.8;break;
+    case "chevron": s=(Math.abs(x-0.5)*1.25+y)*bands*0.85+wob*der.bleed*0.5;break;
+    case "diamond": s=(Math.abs(x-0.5)+Math.abs(y-0.5))/lerp(0.2,0.07,st.scale)+wob*0.2;break;
+    case "mandala": {
+      var ang=Math.atan2(dy,dx),petals=Math.round(lerp(6,12,st.scale));
+      s=r/lerp(0.2,0.08,st.scale)+0.38*Math.sin(ang*petals)+wob*0.25;resist=1.2;break;}
+    case "heart": {
+      var hx=(x-st.cx)*2.7,hy=-(y-st.cy)*2.7+0.25;
+      var hv=Math.pow(hx*hx+hy*hy-1,3)-hx*hx*hy*hy*hy;
+      s=-hv*lerp(1.2,2.6,st.scale)+1.2;resist=1.1;break;}
+    case "rainbowArch": {
+      var ax=x-0.5,ay=y-0.92;
+      s=Math.sqrt(ax*ax+ay*ay)/lerp(0.2,0.08,st.scale);break;}
+    case "box": s=Math.max(Math.abs(x-0.5),Math.abs(y-0.5))/lerp(0.2,0.07,st.scale);break;
+    case "triangle": {
+      var d1=y-0.1,d2=0.95-(Math.abs(x-0.5)*1.7+y*0.55);
+      s=Math.min(d1,d2)/lerp(0.16,0.06,st.scale)+2;break;}
+    case "crumple": s=sampleNoise(noiseFbm,x*lerp(1,2.7,st.scale),y*lerp(1,2.7,st.scale))*n*1.25;resist=0.45;break;
+    case "marble": {
+      var mv=sampleNoise(noiseFbm,x*2.2,y*2.2);
+      s=(0.5+0.5*Math.sin((x*2.4+y*1.2+mv*5)*Math.PI))*n*1.1;resist=1.25;break;}
+    case "galaxy": s=sampleNoise(noiseFbm,x*1.8,y*1.8)*n*1.2;resist=0.15;blendMul=2.2;break;
+    case "ombre": s=y*(n-1)*0.999;resist=0;blendMul=14;break;
+    case "lowWater": s=sampleNoise(noiseFbm,x*lerp(1.1,2.2,st.scale),y*lerp(1.1,2.2,st.scale))*n*1.15;resist=0.2;blendMul=1.8;break;
+    case "gravity": s=sampleNoise(noiseFbm,x*2.4,y*0.28)*n+y*0.9;resist=0.25;blendMul=1.6;break;
+    case "geode": {
+      var gd=Math.min(r,Math.sqrt(Math.pow(x-0.72,2)+Math.pow(y-0.72,2)));
+      s=(gd+sampleNoise(noiseFbm,x*3,y*3)*0.18)/lerp(0.13,0.05,st.scale);resist=1.5;break;}
+    case "honeycomb": {
+      var tri=Math.abs(((x*lerp(3,7,st.scale))%2+2)%2-1);
+      s=y*bands*0.8+tri*1.3;resist=1.1;break;}
+    case "itajime": {
+      var tiles=Math.round(lerp(2,4,st.scale));
+      var mx=mirror(x*tiles),my=mirror(y*tiles);
+      s=(mx+my)*n*0.62;resist=1.3;break;}
+    case "arashi": s=(x*0.75+y*1.5)*bands*0.75+sampleNoise(noiseFbm,x*4,y*0.6)*0.7;resist=1.15;break;
+    case "kanoko": s=nearestDist(kanokoCenters,x,y)/lerp(0.09,0.04,st.scale);resist=0.9;break;
+    case "miura": s=y*bands*0.8+Math.abs(Math.sin(x*Math.PI*lerp(2,5,st.scale)))*0.9;resist=1.1;break;
+    case "nui": {
+      s=sampleNoise(noiseFbm,x*1.4,y*1.4)*n;
+      var nl=Math.abs(Math.sin((r*lerp(14,26,st.scale)+sampleNoise(noiseFbm,x*2,y*2)*4)*Math.PI));
+      line=(1-smooth(0,0.16,nl))*0.95;resist=0;break;}
+    case "mokume": s=(y+sampleNoise(noiseFbm,x*0.8,y*3.2)*0.4)*bands*1.15;resist=1.2;break;
+    case "iceOver": case "snow": {
+      var flow=sampleNoise(noiseFbm,x*1.2,y*0.35);
+      s=sampleNoise(noiseFbm,x*lerp(1.2,2.6,st.scale),y*0.55+flow*0.7)*n*1.2;
+      resist=0.3;blendMul=1.7;if(pattern==="snow")coverMul=0.8;break;}
+    case "iceUnder": {
+      var flow2=sampleNoise(noiseFbm,x*1.1,y*0.4);
+      s=sampleNoise(noiseFbm,x*lerp(1,2.2,st.scale),y*0.6+flow2*0.8)*n*1.2;
+      resist=0.12;blendMul=2.3;coverMul=1.12;break;}
+    case "bleachReverse": s=sampleNoise(noiseFbm,x*2,y*2)*n;resist=0.2;blendMul=1.6;break;
+    case "colorRemover": s=sampleNoise(noiseFbm,x*1.5,y*1.5)*n;resist=0.25;blendMul=1.9;break;
+    case "peace": {
+      var pr=Math.sqrt(Math.pow(x-0.5,2)+Math.pow(y-0.46,2));
+      s=(pr<0.3)?sampleNoise(noiseFbm,x*2,y*2)*n:Math.atan2(y-0.46,x-0.5)/(2*Math.PI)*n+n;
+      var dl=Math.min(Math.abs(pr-0.3),
+        distSeg(x,y,0.5,0.16,0.5,0.76),
+        distSeg(x,y,0.5,0.46,0.29,0.67),
+        distSeg(x,y,0.5,0.46,0.71,0.67));
+      line=(pr<0.34)?(1-smooth(0.012,0.03,dl)):0;resist=0.35;break;}
+    case "star": {
+      var sa=Math.atan2(dy,dx);
+      var starR=0.34*(0.62+0.38*Math.pow(Math.abs(Math.cos(sa*2.5)),0.7));
+      s=(r/starR)*lerp(2.2,4.5,st.scale);resist=1.05;break;}
+    case "yinyang": {
+      var yr=Math.sqrt(Math.pow(x-0.5,2)+Math.pow(y-0.5,2));
+      if(yr>0.32){s=Math.atan2(y-0.5,x-0.5)/(2*Math.PI)*n+n;}
+      else{
+        var topD=Math.sqrt(Math.pow(x-0.5,2)+Math.pow(y-0.34,2));
+        var botD=Math.sqrt(Math.pow(x-0.5,2)+Math.pow(y-0.66,2));
+        var half=(x<0.5);
+        if(topD<0.16)half=false;
+        if(botD<0.16)half=true;
+        if(topD<0.055)half=true;
+        if(botD<0.055)half=false;
+        s=half?0.5:(n>1?Math.floor(n/2)+0.5:0.5);
+      }
+      resist=0.9;blendMul=0.5;break;}
+    case "mushroom": {
+      var cap=((x-0.5)*(x-0.5))/0.09+((y-0.38)*(y-0.38))/0.045<1&&y<0.46;
+      var stem=x>0.42&&x<0.58&&y>=0.44&&y<0.74;
+      s=cap?0.5:(stem?(n>1?1.5:0.5):sampleNoise(noiseFbm,x*1.8,y*1.8)*n);
+      var dotD=nearestDist(kanokoCenters,x*1.4-0.2,y*1.4+0.05);
+      line=(cap&&dotD<0.055)?(1-smooth(0.03,0.055,dotD)):0;
+      resist=0.7;blendMul=0.6;break;}
+    case "sunflower": {
+      var fa=Math.atan2(dy,dx);
+      if(r<0.13)s=n-0.5;
+      else s=r/lerp(0.18,0.08,st.scale)+0.45*Math.sin(fa*Math.round(lerp(8,14,st.scale)));
+      resist=1.05;break;}
+    case "watermelon": {
+      var wx=x-0.5,wy=y-0.88,wr=Math.sqrt(wx*wx+wy*wy);
+      s=(wr>0.44&&wr<0.56)?n-0.5:wr/lerp(0.16,0.07,st.scale);
+      var seedD=nearestDist(spiderCenters,x,y);
+      line=(wr<0.42&&y<0.8&&seedD<0.03)?(1-smooth(0.015,0.03,seedD))*0.9:0;
+      resist=0.8;break;}
+    default: s=sampleNoise(noiseFbm,x*2,y*2)*n;
+  }
+  return{s:s,resist:resist,blendMul:blendMul,line:line,coverMul:coverMul};
+}
+
+function effectiveBase(pattern,st){
+  if(pattern==="galaxy")return[16,20,46];
+  if(pattern==="bleachReverse"||pattern==="colorRemover")return[24,24,30];
+  if(st.base==="#1b1b22")return[232,226,212]; /* after discharge */
+  return hexToRgb(st.base);
+}
+function renderPattern(canvas,pattern,st){
+  var size=canvas.width,ctx=canvas.getContext("2d");
+  var img=ctx.createImageData(size,size),data=img.data;
+  var der=derived(st);
+  var cols=st.colors.map(hexToRgb),base=effectiveBase(pattern,st),n=cols.length;
+  var fabricF=FABRICS[st.fabric].factor;
+  var isIce=(pattern==="iceOver"||pattern==="iceUnder"||pattern==="snow"||pattern==="lowWater");
+  var isDischarge=(pattern==="bleachReverse"||pattern==="colorRemover");
+  for(var py=0;py<size;py++){
+    var y=py/size;
+    for(var px=0;px<size;px++){
+      var x=px/size;
+      var f=patternField(pattern,x,y,st,der);
+      var wick=sampleNoise(noiseRidge,x*7+0.41,y*7+0.19);
+      var sEff=f.s+(wick-0.5)*0.14*(0.25+der.bleed);
+      var idx=Math.floor(sEff),frac=sEff-idx;
+      var c1=cols[((idx%n)+n)%n],c2=cols[(((idx+1)%n)+n)%n];
+      var blendW=clamp((0.05+der.bleed*0.42)*f.blendMul,0.02,0.98);
+      var mixT=frac>1-blendW?smooth(1-blendW,1,frac):0;
+      var src=[c1[0],c1[1],c1[2]];
+      if(mixT>0){
+        for(var ch=0;ch<3;ch++){
+          /* pigment mix: complements go muddy, not gray */
+          src[ch]=Math.pow(c1[ch]+1,1-mixT)*Math.pow(c2[ch]+1,mixT)-1;
+        }
+      }
+      if(isIce){
+        var split=sampleNoise(noiseFbm,x*3.4+0.63,y*3.4+0.08);
+        src[0]=clamp(src[0]+(split-0.5)*96,0,255);
+        src[1]=clamp(src[1]+(0.5-split)*48,0,255);
+        src[2]=clamp(src[2]+(split-0.42)*62,0,255);
+      }
+      var border=Math.min(frac,1-frac);
+      var lineW=der.white*0.13*f.resist*(0.35+wick*0.85);
+      var line=lineW>0?(1-smooth(0,lineW,border)):0;
+      if(wick>0.78)line*=0.3; /* broken resist: dye wicks through */
+      var ridge=wick;
+      var ridgeLine=smooth(1-der.white*0.5,1,ridge)*0.65*
+        ((pattern==="crumple"||isIce||pattern==="marble")?1:0.14);
+      var resist=clamp(Math.max(line,ridgeLine,f.line>=0?f.line*der.white*1.4:0),0,1);
+      var mottle=sampleNoise(noiseFbm,x*5+0.13,y*5+0.57);
+      var cover=clamp(der.strength*f.coverMul*fabricF*(0.74+0.42*mottle),0,1);
+      cover*=0.86+0.26*(1-ridge); /* dye pools in fold valleys */
+      if(isDischarge){
+        var mask=sampleNoise(noiseFbm,x*2.6+0.17,y*2.6+0.83);
+        var lift=pattern==="bleachReverse"?smooth(0.38,0.62,mask):smooth(0.3,0.7,mask);
+        cover*=lift;
+        /* black lifts to rust with bleach, cream with remover */
+        var liftTone=pattern==="bleachReverse"?[198,112,54]:[232,222,200];
+        for(var dc=0;dc<3;dc++)src[dc]=lerp(liftTone[dc],src[dc],0.38);
+      }
+      var weave=((px+py)%2===0)?0.985:1.015;
+      if(px%3===0||py%3===0)weave*=0.99;
+      var bright=(0.92+0.13*mottle)*weave;
+      var o=(py*size+px)*4;
+      for(var oc=0;oc<3;oc++){
+        var v=lerp(base[oc],src[oc]*bright,cover);
+        v=lerp(v,base[oc],resist*0.92);
+        data[o+oc]=clamp(v,0,255);
+      }
+      data[o+3]=255;
+      if(pattern==="galaxy"){
+        var star=sampleNoise(noiseRidge,x*26,y*26);
+        if(star>0.965){data[o]=245;data[o+1]=248;data[o+2]=255;}
+      }
+      if(pattern==="watermelon"&&f.line>0.4){data[o]=38;data[o+1]=34;data[o+2]=30;}
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+</script>
+<script>
+"use strict";
+/* ---------- Garments and realistic shading ---------- */
+function garmentPaths(kind){
+  if(kind==="tee")return[new Path2D("M352,168 L224,214 L104,392 L238,452 L262,392 L262,836 L738,836 L738,392 L762,452 L896,392 L776,214 L648,168 Q500,268 352,168 Z")];
+  if(kind==="hoodie")return[new Path2D("M368,196 L250,224 L168,700 L272,724 L286,560 L286,848 L714,848 L714,560 L728,724 L832,700 L750,224 L632,196 Q500,286 368,196 Z")];
+  if(kind==="tote")return[new Path2D("M252,330 L748,330 L772,856 L228,856 Z")];
+  if(kind==="socks")return[
+    new Path2D("M300,150 L452,150 L452,520 Q452,590 520,640 Q592,694 560,772 Q528,848 420,836 Q300,822 300,700 Z"),
+    new Path2D("M548,150 L700,150 L700,520 Q700,590 768,640 Q840,694 808,772 Q776,848 668,836 Q548,822 548,700 Z")];
+  if(kind==="bandana")return[new Path2D("M500,110 L890,500 L500,890 L110,500 Z")];
+  if(kind==="onesie")return[new Path2D("M356,170 L246,206 L150,356 L268,410 L286,356 L286,700 Q286,800 392,812 L452,760 L500,812 L548,760 L608,812 Q714,800 714,700 L714,356 L732,410 L850,356 L754,206 L644,170 Q500,252 356,170 Z")];
+  return[new Path2D("M196,138 L804,138 L804,806 L196,806 Z")];
+}
+var shadeCanvas=document.createElement("canvas");
+shadeCanvas.width=320;shadeCanvas.height=320;
+function buildShade(){
+  var ctx=shadeCanvas.getContext("2d"),size=320;
+  var img=ctx.createImageData(size,size),d=img.data;
+  for(var py=0;py<size;py++)for(var px=0;px<size;px++){
+    var x=px/size,y=py/size;
+    var fold=sampleNoise(noiseFbm,x*2.6+0.05,y*0.85+0.44);
+    var wrinkle=sampleNoise(noiseRidge,x*4.5+0.62,y*4.5+0.21);
+    var v=clamp(132+(fold-0.5)*120+(wrinkle-0.5)*56,40,225);
+    var o=(py*size+px)*4;
+    if(v<132){d[o]=d[o+1]=d[o+2]=10;d[o+3]=clamp((132-v)*1.25,0,88);}
+    else{d[o]=d[o+1]=d[o+2]=255;d[o+3]=clamp((v-132)*1.25,0,88);}
+  }
+  ctx.putImageData(img,0,0);
+}
+function drawGarmentDetails(ctx,kind,view){
+  ctx.save();
+  ctx.lineJoin="round";
+  function line(pts,dash){
+    ctx.save();ctx.strokeStyle="rgba(20,20,30,0.35)";ctx.lineWidth=4;
+    if(dash)ctx.setLineDash([9,8]);
+    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+    for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+    ctx.stroke();ctx.restore();
+  }
+  function curve(p0,p1,p2,dash,width){
+    ctx.save();ctx.strokeStyle="rgba(20,20,30,0.38)";ctx.lineWidth=width||4;
+    if(dash)ctx.setLineDash([9,8]);
+    ctx.beginPath();ctx.moveTo(p0[0],p0[1]);
+    ctx.quadraticCurveTo(p1[0],p1[1],p2[0],p2[1]);ctx.stroke();ctx.restore();
+  }
+  if(kind==="tee"||kind==="onesie"){
+    var top=kind==="tee"?168:170,bot=kind==="tee"?836:700;
+    if(view==="front"){
+      curve([352,top],[500,top+100],[648,top]);
+      curve([366,top+24],[500,top+118],[634,top+24],true);
+      curve([382,top+44],[500,top+132],[618,top+44]);
+    }else{
+      curve([352,top],[500,top+44],[648,top]);
+      curve([366,top+20],[500,top+60],[634,top+20],true);
+    }
+    line([[140,372],[262,424]],true);line([[860,372],[738,424]],true);
+    if(kind==="tee"){line([[262,798],[738,798]],true);line([[262,820],[738,820]]);}
+    else{curve([300,690],[500,800],[700,690],true);line([[452,760],[500,812],[548,760]]);}
+  }else if(kind==="hoodie"){
+    ctx.save();ctx.strokeStyle="rgba(20,20,30,0.38)";ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(352,214);ctx.quadraticCurveTo(500,66,648,214);
+    ctx.quadraticCurveTo(500,300,352,214);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(408,214);ctx.quadraticCurveTo(500,140,592,214);
+    ctx.quadraticCurveTo(500,262,408,214);ctx.stroke();ctx.restore();
+    for(var rib=0;rib<3;rib++)line([[286,796+rib*18],[714,796+rib*18]],rib===1);
+    if(view==="front"){
+      ctx.save();ctx.strokeStyle="rgba(20,20,30,0.38)";ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(386,664);ctx.lineTo(614,664);ctx.lineTo(652,796);ctx.lineTo(348,796);
+      ctx.closePath();ctx.stroke();ctx.restore();
+      curve([462,252],[452,330],[446,392]);curve([538,252],[548,330],[554,392]);
+    }
+    line([[182,664],[282,688]],true);line([[818,664],[718,688]],true);
+  }else if(kind==="tote"){
+    curve([356,336],[356,150],[470,150],false,16);
+    curve([470,150],[584,150],[584,336],false,16);
+    line([[244,376],[756,376]],true);line([[240,812],[760,812]],true);
+    line([[330,330],[330,430]],true);line([[670,330],[670,430]],true);
+  }else if(kind==="socks"){
+    for(var sRow=0;sRow<3;sRow++){
+      line([[300,196+sRow*30],[452,196+sRow*30]],sRow===1);
+      line([[548,196+sRow*30],[700,196+sRow*30]],sRow===1);
+    }
+    curve([452,640],[420,760],[318,760],true);
+    curve([700,640],[668,760],[566,760],true);
+  }else if(kind==="bandana"){
+    line([[500,168],[832,500],[500,832],[168,500],[500,168]],true);
+    line([[500,226],[774,500],[500,774],[226,500],[500,226]]);
+  }else{
+    ctx.save();ctx.strokeStyle="rgba(20,20,30,0.35)";ctx.lineWidth=4;ctx.setLineDash([9,8]);
+    ctx.strokeRect(228,170,544,604);ctx.restore();
+    ctx.save();ctx.strokeStyle="rgba(20,20,30,0.4)";ctx.lineWidth=5;
+    for(var x=216;x<=784;x+=28){ctx.beginPath();ctx.moveTo(x,806);ctx.lineTo(x-6,884);ctx.stroke();}
+    ctx.restore();
+  }
+  ctx.restore();
+}
+var patternCanvas=document.createElement("canvas");
+patternCanvas.width=480;patternCanvas.height=480;
+function drawPreview(target){
+  var ctx=target.getContext("2d"),S=target.width/1000;
+  ctx.clearRect(0,0,target.width,target.height);
+  ctx.save();ctx.scale(S,S);
+  var paths=garmentPaths(state.garment);
+  ctx.save();
+  ctx.translate(0,14);
+  paths.forEach(function(p){ctx.fillStyle="rgba(20,20,40,0.16)";ctx.fill(p);});
+  ctx.translate(0,-6);
+  paths.forEach(function(p){ctx.fillStyle="rgba(20,20,40,0.10)";ctx.fill(p);});
+  ctx.restore();
+  paths.forEach(function(p){
+    ctx.save();ctx.clip(p);
+    if(state.view==="back"){
+      ctx.translate(1000,0);ctx.scale(-1,1);
+      ctx.drawImage(patternCanvas,40,40,920,920);
+      ctx.setTransform(S,0,0,S,0,0);
+      /* backs fade more, except ice and immersion dye */
+      var kind=PATTERNS[state.pattern].kind;
+      var fade=(kind==="ice"||kind==="immersion"||kind==="dip")?0.05:0.14;
+      ctx.fillStyle="rgba(248,246,240,"+fade+")";ctx.fillRect(0,0,1000,1000);
+    }else{
+      ctx.drawImage(patternCanvas,40,40,920,920);
+    }
+    /* draped wrinkle shading */
+    ctx.drawImage(shadeCanvas,0,0,1000,1000);
+    /* sleeve and side fall */
+    var side=ctx.createLinearGradient(0,0,1000,0);
+    side.addColorStop(0,"rgba(0,0,0,0.12)");
+    side.addColorStop(0.18,"rgba(0,0,0,0)");
+    side.addColorStop(0.5,"rgba(255,255,255,0.07)");
+    side.addColorStop(0.82,"rgba(0,0,0,0)");
+    side.addColorStop(1,"rgba(0,0,0,0.12)");
+    ctx.fillStyle=side;ctx.fillRect(0,0,1000,1000);
+    var top=ctx.createLinearGradient(0,0,0,1000);
+    top.addColorStop(0,"rgba(255,255,255,0.13)");
+    top.addColorStop(0.45,"rgba(255,255,255,0)");
+    top.addColorStop(1,"rgba(0,0,0,0.14)");
+    ctx.fillStyle=top;ctx.fillRect(0,0,1000,1000);
+    ctx.restore();
+  });
+  paths.forEach(function(p){
+    ctx.strokeStyle="rgba(20,20,30,0.45)";ctx.lineWidth=4;ctx.lineJoin="round";ctx.stroke(p);
+  });
+  drawGarmentDetails(ctx,state.garment,state.view);
+  ctx.restore();
+}
+
+/* ---------- Placement map ---------- */
+function centerInches(){
+  var g=GARMENTS[state.garment],dim=SIZES[state.size].dim;
+  return{left:(g.width*dim*state.cx).toFixed(1),top:(g.length*dim*state.cy).toFixed(1)};
+}
+function isCenterPattern(){
+  return["spiral","offsetSpiral","doubleSpiral","bullseye","heart","mandala","star","sunflower","geode"].indexOf(state.pattern)>=0;
+}
+function drawPlacementMap(){
+  var canvas=$("placementMap"),ctx=canvas.getContext("2d");
+  var W=canvas.width,C=W/2,cols=state.colors,n=cols.length,p=PATTERNS[state.pattern];
+  ctx.clearRect(0,0,W,W);
+  function label(x,y,text){
+    ctx.save();ctx.font="700 30px 'Public Sans',sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.lineWidth=7;ctx.strokeStyle="rgba(255,255,255,0.92)";
+    ctx.strokeText(text,x,y);ctx.fillStyle="#17171f";ctx.fillText(text,x,y);ctx.restore();
+  }
+  if(state.pattern==="spiral"||state.pattern==="offsetSpiral"||state.pattern==="doubleSpiral"){
+    var wedges=n<=3?n*2:n;
+    var centers=state.pattern==="doubleSpiral"?[[170,280],[390,280]]:[[C,C]];
+    var radius=state.pattern==="doubleSpiral"?150:252;
+    centers.forEach(function(cen){
+      for(var i=0;i<wedges;i++){
+        var a0=-Math.PI/2+i/wedges*Math.PI*2,a1=-Math.PI/2+(i+1)/wedges*Math.PI*2;
+        ctx.beginPath();ctx.moveTo(cen[0],cen[1]);
+        ctx.arc(cen[0],cen[1],radius,a0,a1);ctx.closePath();
+        ctx.fillStyle=cols[i%n];ctx.fill();
+        ctx.strokeStyle="#fff";ctx.lineWidth=8;ctx.stroke();
+        var am=(a0+a1)/2;
+        label(cen[0]+Math.cos(am)*radius*0.66,cen[1]+Math.sin(am)*radius*0.66,String(i+1));
+      }
+      ctx.beginPath();ctx.arc(cen[0],cen[1],radius,0,Math.PI*2);
+      ctx.strokeStyle="rgba(20,20,30,0.4)";ctx.lineWidth=4;ctx.stroke();
+    });
+  }else if(state.pattern==="bullseye"){
+    for(var ri=7;ri>=0;ri--){
+      ctx.beginPath();ctx.arc(C,C,36+ri*30,0,Math.PI*2);
+      ctx.fillStyle=cols[ri%n];ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=6;ctx.stroke();
+    }
+    for(var rj=0;rj<8;rj++)label(C,C-(36+rj*30)+15,String(rj+1));
+  }else if(state.pattern.indexOf("stripes")===0||state.pattern==="chevron"){
+    var bands=Math.round(lerp(5,15,state.scale)),bh=(W-56)/bands;
+    for(var b=0;b<bands;b++){
+      ctx.fillStyle=cols[b%n];ctx.fillRect(28,28+b*bh,W-56,bh);
+      ctx.strokeStyle="#fff";ctx.lineWidth=6;ctx.strokeRect(28,28+b*bh,W-56,bh);
+      label(C,28+b*bh+bh/2,String(b+1));
+    }
+    ctx.strokeStyle="rgba(20,20,30,0.35)";ctx.lineWidth=4;ctx.strokeRect(28,28,W-56,W-56);
+  }else{
+    var tmp=document.createElement("canvas");tmp.width=200;tmp.height=200;
+    renderPattern(tmp,state.pattern,state);
+    ctx.save();
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(28,28,W-56,W-56,28);else ctx.rect(28,28,W-56,W-56);
+    ctx.clip();ctx.drawImage(tmp,28,28,W-56,W-56);ctx.restore();
+    ctx.strokeStyle="rgba(255,255,255,0.85)";ctx.lineWidth=4;
+    for(var gi=1;gi<3;gi++){
+      ctx.beginPath();ctx.moveTo(28+gi*(W-56)/3,28);ctx.lineTo(28+gi*(W-56)/3,W-28);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(28,28+gi*(W-56)/3);ctx.lineTo(W-28,28+gi*(W-56)/3);ctx.stroke();
+    }
+    var zone=1;
+    for(var zy=0;zy<3;zy++)for(var zx=0;zx<3;zx++){
+      label(28+(zx+0.5)*(W-56)/3,28+(zy+0.5)*(W-56)/3,String(zone++));
+    }
+    ctx.strokeStyle="rgba(20,20,30,0.35)";ctx.lineWidth=4;ctx.strokeRect(28,28,W-56,W-56);
+    if(p.kind==="ice"){
+      ctx.strokeStyle="rgba(255,255,255,0.95)";ctx.lineWidth=5;
+      var rand=mulberry(state.seed*31+5);
+      for(var k=0;k<14;k++)ctx.strokeRect(70+rand()*400,70+rand()*400,34+rand()*28,34+rand()*28);
+    }
+  }
+  if(isCenterPattern()){
+    var ci=centerInches();
+    $("mapCaption").textContent="Numbers name sections. Dye them in dye order. Center: "+
+      ci.left+" in from left, "+ci.top+" in from top.";
+  }else{
+    $("mapCaption").textContent="Numbers name zones. Dye zones in dye order. Exact parts: "+p.exact;
+  }
+}
+
+/* ---------- Recipe ---------- */
+function dyeOrder(){
+  return state.colors.map(function(hex,i){return{hex:hex,index:i};})
+    .sort(function(a,b){return luminance(b.hex)-luminance(a.hex);});
+}
+function totalDyeOz(){
+  return Math.round(GARMENTS[state.garment].dyeOz*SIZES[state.size].factor*WEIGHTS[state.weight]);
+}
+function itemDescription(){
+  var p=PATTERNS[state.pattern],g=GARMENTS[state.garment];
+  var colorWord="White";
+  if(p.kind==="bleach"||state.pattern==="galaxy")colorWord="Black or dark";
+  else if(state.base==="#f0e6d2")colorWord="Natural";
+  else if(state.base==="#1b1b22")colorWord="Black";
+  var fabricWord=state.fabric==="cotton"?"":FABRICS[state.fabric].name.toLowerCase()+" ";
+  return colorWord+" "+fabricWord+g.item+" (size "+state.size+", pre-washed)";
+}
+function recipeData(){
+  var g=GARMENTS[state.garment],p=PATTERNS[state.pattern];
+  var totalOz=totalDyeOz();
+  var perColor=Math.max(2,Math.round(totalOz/state.colors.length));
+  var sodaCups=totalOz>14?2:1,waterGal=totalOz>14?2:1;
+  var supplies=[itemDescription(),"Fiber reactive dye in "+state.colors.length+" colors"];
+  if(p.kind==="ice"){
+    supplies.push("Dry dye powder, about "+Math.max(1,Math.round(totalOz/12))+" tsp per color");
+  }else if(p.kind==="dip"||p.kind==="immersion"){
+    supplies.push("Dye containers, about "+totalOz+" oz mixed dye total");
+  }else if(p.kind!=="bleach"){
+    supplies.push(state.colors.length+" squeeze bottles, about "+perColor+" oz dye each");
+  }
+  supplies.push(sodaCups+(sodaCups>1?" cups":" cup")+" soda ash in "+waterGal+(waterGal>1?" gallons":" gallon")+" warm water");
+  supplies.push(p.bands);
+  p.extra.forEach(function(e){supplies.push(e);});
+  supplies.push("Gloves and eye protection");
+  supplies.push("Dust mask for dry powder");
+  supplies.push("Wire rack over a tray");
+  supplies.push("Plastic wrap or a sealable bag");
+  if(state.base==="#1b1b22"&&p.kind!=="bleach"&&state.pattern!=="galaxy")
+    supplies.push("Bleach spray or color remover for black fabric");
+
+  var safety=[
+    "Wear gloves for soda ash and dye.",
+    "Wear a dust mask with dry powder.",
+    "Keep powder away from food and children.",
+    "Work with fresh air in the room."
+  ];
+  if(p.kind==="bleach"||state.base==="#1b1b22"){
+    safety.push("Use bleach with strong ventilation.");
+    safety.push("Never mix bleach with ammonia or acid.");
+    safety.push("Rinse bleach out fully before dye.");
+  }
+  if(p.kind==="stitch")safety.push("Keep needles in a closed case.");
+
+  var steps=[];
+  steps.push("Wash the item hot with detergent. Use no fabric softener.");
+  if(FABRICS[state.fabric].warn)steps.push(FABRICS[state.fabric].warn);
+  if(state.base==="#1b1b22"&&p.kind!=="bleach"&&state.pattern!=="galaxy"){
+    steps.push("Discharge the black fabric first. Rinse it fully after.");
+    steps.push("Dry it fully before you add dye.");
+  }
+  if(p.kind!=="bleach"){
+    steps.push("Dissolve soda ash in warm water. Wear gloves.");
+    steps.push("Soak the item for 20 minutes. Wring it until damp.");
+  }
+  if(p.kind!=="ice"&&p.kind!=="bleach")
+    steps.push("Mix dye in bottles. Follow the dye label ratios.");
+  if(isCenterPattern()){
+    var ci=centerInches();
+    steps.push("Mark the center "+ci.left+" in from the left edge. Mark it "+ci.top+" in from the top.");
+  }
+  p.fold.forEach(function(s){steps.push(s);});
+  steps.push(p.place);
+  steps.push("Use the dye order list as the one sequence.");
+  if(["bands","clamp","motif","pole"].indexOf(p.kind)>=0&&state.pattern!=="galaxy")
+    steps.push("Flip the bundle. Dye the back the same way.");
+  if(p.kind==="ice"){
+    steps.push("Let all ice melt. Then wait "+state.cure+" hours total.");
+  }else if(p.kind==="bleach"){
+    steps.push("Watch the color lift. Rinse as soon as it looks right.");
+    steps.push("Neutralize and rinse per the product label.");
+    steps.push("Soak in soda ash, then dye pale areas if wanted.");
+  }else{
+    steps.push("Wrap the item in plastic. Keep it warm and damp.");
+    steps.push("Cure for "+state.cure+" hours. "+(state.warmth>0.66?"Keep it in a warm room.":state.warmth<0.33?"A cool room slows the dye.":"Room warmth works well."));
+  }
+  if(p.kind==="ice"){
+    steps.push("Rinse cold. No bands hold this pattern.");
+  }else if(p.kind==="bleach"){
+    steps.push("Remove bands after rinsing. Rinse again.");
+  }else if(p.kind==="dip"||p.kind==="immersion"){
+    steps.push("Rinse cold. No bands hold this pattern.");
+  }else if(p.kind==="stitch"){
+    steps.push("Rinse cold with stitches in. Then cut threads out.");
+  }else if(p.kind==="clamp"){
+    steps.push("Rinse cold with clamps on. Then remove clamps.");
+  }else{
+    steps.push("Rinse cold with bands on. Then remove the bands.");
+  }
+  steps.push("Rinse warm until water runs mostly clear.");
+  steps.push("Wash alone in warm water. Dry it as usual.");
+  steps.push("Wash alone for the first three washes.");
+  return{supplies:supplies,safety:safety,steps:steps,totalOz:totalOz};
+}
+function designTitle(){
+  var preset=null;
+  PRESETS.forEach(function(pr){
+    if(pr.colors.length===state.colors.length&&
+       pr.colors.every(function(c,i){return c===state.colors[i];}))preset=pr.name;
+  });
+  return(preset||colorName(state.colors[0])+" mix")+" "+PATTERNS[state.pattern].name+" "+GARMENTS[state.garment].label;
+}
+function sectionListFor(index){
+  var total=null;
+  if(state.pattern==="spiral"||state.pattern==="offsetSpiral"||state.pattern==="doubleSpiral")
+    total=state.colors.length<=3?state.colors.length*2:state.colors.length;
+  else if(state.pattern.indexOf("stripes")===0||state.pattern==="chevron")
+    total=Math.round(lerp(5,15,state.scale));
+  else if(state.pattern==="bullseye")total=8;
+  if(!total)return null;
+  var out=[];
+  for(var s=0;s<total;s++)if(s%state.colors.length===index)out.push(s+1);
+  return out;
+}
+function updateRecipe(){
+  var p=PATTERNS[state.pattern],data=recipeData();
+  $("recipeFacts").innerHTML="";
+  [[p.name,p.fam],[p.diff,"Skill level"],[p.time,"Hands-on time"],
+   [state.cure+" hours","Cure time"],[data.totalOz+" oz total","Mixed dye estimate"],
+   [state.size+" / "+state.weight,"Size and weight"]].forEach(function(f){
+    var d=document.createElement("div");d.className="fact";
+    d.innerHTML="<b></b><span></span>";
+    d.querySelector("b").textContent=f[0];
+    d.querySelector("span").textContent=f[1];
+    $("recipeFacts").appendChild(d);
+  });
+  $("exactNote").textContent="Exact: "+p.exact+" Loose: "+p.loose;
+  var ol=$("orderList");ol.innerHTML="";
+  dyeOrder().forEach(function(entry,i){
+    var li=document.createElement("li");
+    var sections=sectionListFor(entry.index);
+    li.innerHTML='<span class="dot"></span><span><b></b><br><small></small></span><span class="where"></span>';
+    li.querySelector(".dot").style.background=entry.hex;
+    li.querySelector("b").textContent=(i+1)+". "+colorName(entry.hex);
+    li.querySelector("small").textContent=entry.hex.toUpperCase();
+    li.querySelector(".where").textContent=sections?
+      p.sec+"s "+sections.join(", "):p.sec+" zones";
+    ol.appendChild(li);
+  });
+  function fillList(id,items){
+    var el=$(id);el.innerHTML="";
+    items.forEach(function(s){var li=document.createElement("li");li.textContent=s;el.appendChild(li);});
+  }
+  fillList("supplyList",data.supplies);
+  fillList("safetyList",data.safety);
+  var st=$("stepList");st.innerHTML="";
+  data.steps.forEach(function(s,i){
+    var li=document.createElement("li");li.textContent=s;
+    if(i<stepIndex)li.className="done";
+    if(i===stepIndex)li.className="active";
+    st.appendChild(li);
+  });
+  $("btnNextStep").textContent=stepIndex<0?"Start step 1":
+    stepIndex>=data.steps.length-1?"Finish":"Done. Next step";
+  $("recipeTip").textContent="Tip: "+p.tip;
+  if(typeof renderShopLinks==="function")renderShopLinks();
+}
+function recipeText(){
+  var data=recipeData(),p=PATTERNS[state.pattern];
+  var lines=[designTitle(),
+    "Pattern: "+p.name+" ("+p.fam+") | Item: "+itemDescription(),
+    "Fabric: "+FABRICS[state.fabric].name+", "+state.weight+" weight, size "+state.size,
+    "Colors: "+state.colors.map(function(c){return colorName(c)+" "+c.toUpperCase();}).join(", "),
+    "Exact: "+p.exact+" Loose: "+p.loose,"","SHOPPING LIST"];
+  data.supplies.forEach(function(s){lines.push("- "+s);});
+  lines.push("","SAFETY");
+  data.safety.forEach(function(s){lines.push("- "+s);});
+  lines.push("","DYE ORDER (one sequence, light first)");
+  dyeOrder().forEach(function(e,i){
+    var sections=sectionListFor(e.index);
+    lines.push((i+1)+". "+colorName(e.hex)+" "+e.hex.toUpperCase()+
+      (sections?" - "+p.sec+"s "+sections.join(", "):" - "+p.sec+" zones"));
+  });
+  lines.push("","STEPS");
+  data.steps.forEach(function(s,i){lines.push((i+1)+". "+s);});
+  lines.push("","Tip: "+p.tip);
+  lines.push("Real dye varies. Your result will differ a little.");
+  lines.push("Design code: "+encodeDesign(state));
+  return lines.join("\n");
+}
+function encodeDesign(st){
+  return "TD1."+btoa(unescape(encodeURIComponent(JSON.stringify(st))));
+}
+function decodeDesign(code){
+  code=code.trim();
+  if(code.indexOf("TD1.")!==0)throw new Error("bad code");
+  var obj=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+  if(!obj||!PATTERNS[obj.pattern]||!GARMENTS[obj.garment]||!Array.isArray(obj.colors))throw new Error("bad code");
+  obj.colors=obj.colors.slice(0,6).filter(function(c){return/^#[0-9a-f]{6}$/i.test(c);});
+  if(obj.colors.length<2)throw new Error("bad code");
+  return obj;
+}
+</script>
+<script>
+"use strict";
+/* ---------- UI build ---------- */
+var SLIDERS=[
+ {key:"scale",label:"Pattern size",min:0,max:100,ends:["Large","Fine"],
+  effect:"Fine patterns need tighter folds. They also need more bands.",
+  get:function(){return Math.round(state.scale*100);},
+  set:function(v){state.scale=v/100;},
+  fmt:function(v){return v<33?"Large":(v<67?"Medium":"Fine");}},
+ {key:"band",label:"Band tightness",min:0,max:100,ends:["Loose","Very tight"],
+  effect:"Tight bands block dye. They make bold white lines.",
+  get:function(){return Math.round(state.band*100);},
+  set:function(v){state.band=v/100;},
+  fmt:function(v){return v<33?"Loose":(v<67?"Firm":"Very tight");}},
+ {key:"damp",label:"Fabric dampness",min:0,max:100,ends:["Nearly dry","Soaked"],
+  effect:"Wet fabric wicks dye farther. Colors blend more.",
+  get:function(){return Math.round(state.damp*100);},
+  set:function(v){state.damp=v/100;},
+  fmt:function(v){return v<33?"Damp":(v<67?"Wet":"Soaked");}},
+ {key:"dyeAmt",label:"Dye amount",min:0,max:100,ends:["Light pass","Flood it"],
+  effect:"More dye gives deeper color. Too much dye muddies borders.",
+  get:function(){return Math.round(state.dyeAmt*100);},
+  set:function(v){state.dyeAmt=v/100;},
+  fmt:function(v){return v<33?"Light":(v<67?"Normal":"Heavy");}},
+ {key:"cure",label:"Cure time",min:1,max:48,ends:["1 hour","48 hours"],
+  effect:"Longer cure bonds more dye. Color gets deeper.",
+  get:function(){return state.cure;},
+  set:function(v){state.cure=v;},
+  fmt:function(v){return v+" hours";}},
+ {key:"warmth",label:"Cure warmth",min:0,max:100,ends:["Cool room","Warm room"],
+  effect:"Warmth speeds dye bonding. Cold rooms give pale color.",
+  get:function(){return Math.round(state.warmth*100);},
+  set:function(v){state.warmth=v/100;},
+  fmt:function(v){return v<33?"Cool":(v<67?"Room":"Warm");}}
+];
+var patternThumbs={},thumbKey="",savedDesigns=[],compareIds=[],savedSeq=0;
+var historyStack=[];
+
+function buildGarments(){
+  var row=$("garmentRow");row.innerHTML="";
+  Object.keys(GARMENTS).forEach(function(key){
+    var b=document.createElement("button");
+    b.type="button";b.textContent=GARMENTS[key].name;b.dataset.key=key;
+    b.setAttribute("aria-pressed",state.garment===key?"true":"false");
+    b.addEventListener("click",function(){state.garment=key;refresh(false);});
+    row.appendChild(b);
+  });
+}
+function buildFamilies(){
+  var row=$("familyRow");row.innerHTML="";
+  FAMILIES.forEach(function(fam){
+    var b=document.createElement("button");
+    b.type="button";b.textContent=fam;
+    b.setAttribute("aria-pressed",familyFilter===fam?"true":"false");
+    b.addEventListener("click",function(){
+      familyFilter=fam;buildFamilies();buildPatterns();scheduleThumbs();
+    });
+    row.appendChild(b);
+  });
+}
+function buildPatterns(){
+  var grid=$("patternGrid");grid.innerHTML="";
+  var shown=0;
+  Object.keys(PATTERNS).forEach(function(key){
+    var p=PATTERNS[key];
+    if(familyFilter!=="All"&&p.fam!==familyFilter)return;
+    var hay=(p.name+" "+p.fam+" "+p.diff).toLowerCase();
+    if(patternQuery&&hay.indexOf(patternQuery)<0)return;
+    shown++;
+    var b=document.createElement("button");
+    b.type="button";b.className="pattern-btn";b.dataset.key=key;
+    b.setAttribute("aria-pressed",state.pattern===key?"true":"false");
+    b.setAttribute("aria-label",p.name+" pattern, "+p.diff+", "+p.time);
+    if(!patternThumbs[key]){
+      var c=document.createElement("canvas");c.width=72;c.height=72;
+      c.setAttribute("aria-hidden","true");
+      patternThumbs[key]=c;
+    }
+    var name=document.createElement("span");name.className="pname";name.textContent=p.name;
+    var diff=document.createElement("span");diff.className="pdiff";
+    diff.textContent=p.diff+" - "+p.time;
+    b.appendChild(patternThumbs[key]);b.appendChild(name);b.appendChild(diff);
+    b.addEventListener("click",function(){
+      state.pattern=key;stepIndex=-1;
+      if(key==="offsetSpiral"){state.cx=0.34;state.cy=0.36;}
+      if(key==="spiral"||key==="bullseye"){state.cx=0.5;state.cy=0.46;}
+      refresh(false);
+      trackEvent("pattern_select",{pattern:key});
+    });
+    grid.appendChild(b);
+  });
+  $("patternEmpty").hidden=shown>0;
+}
+function buildPresets(){
+  var grid=$("presetGrid");grid.innerHTML="";
+  PRESETS.forEach(function(pr){
+    var b=document.createElement("button");
+    b.type="button";b.className="preset";
+    var strip=document.createElement("span");strip.className="strip";
+    pr.colors.forEach(function(c){
+      var s=document.createElement("span");s.style.background=c;strip.appendChild(s);
+    });
+    var name=document.createElement("span");name.className="pname";name.textContent=pr.name;
+    b.appendChild(strip);b.appendChild(name);
+    b.setAttribute("aria-label","Use "+pr.name+" colors");
+    b.addEventListener("click",function(){state.colors=pr.colors.slice();refresh(true);});
+    grid.appendChild(b);
+  });
+}
+function buildColorSlots(){
+  var wrap=$("colorSlots");wrap.innerHTML="";
+  state.colors.forEach(function(hex,i){
+    var slot=document.createElement("div");slot.className="slot";
+    var input=document.createElement("input");
+    input.type="color";input.value=hex;
+    input.setAttribute("aria-label","Color "+(i+1)+": "+colorName(hex));
+    input.addEventListener("input",function(){
+      state.colors[i]=input.value;refresh(true,true,false);
+    });
+    input.addEventListener("change",function(){refresh(true,true,true);});
+    var meta=document.createElement("span");meta.className="meta";
+    meta.innerHTML='<span class="cname"></span><span class="chex"></span>';
+    meta.querySelector(".cname").textContent=(i+1)+". "+colorName(hex);
+    meta.querySelector(".chex").textContent=hex.toUpperCase();
+    slot.appendChild(input);slot.appendChild(meta);
+    if(state.colors.length>2){
+      var rm=document.createElement("button");
+      rm.type="button";rm.className="remove";rm.textContent="×";
+      rm.setAttribute("aria-label","Remove color "+(i+1));
+      rm.addEventListener("click",function(){state.colors.splice(i,1);refresh(true);});
+      slot.appendChild(rm);
+    }
+    wrap.appendChild(slot);
+  });
+  $("btnAddColor").disabled=state.colors.length>=6;
+  $("btnAddColor").textContent=state.colors.length>=6?"Six colors max":"Add color";
+}
+function buildSliders(){
+  var wrap=$("sliders");wrap.innerHTML="";
+  SLIDERS.forEach(function(cfg){
+    var row=document.createElement("div");row.className="slider-row";
+    var id="slider-"+cfg.key;
+    row.innerHTML='<label></label><span class="val"></span>'+
+      '<input type="range"><span class="ends"><span></span><span></span></span>'+
+      '<span class="effect"></span>';
+    var label=row.querySelector("label");
+    label.textContent=cfg.label;label.setAttribute("for",id);
+    var input=row.querySelector("input");
+    input.id=id;input.min=cfg.min;input.max=cfg.max;input.value=cfg.get();
+    var val=row.querySelector(".val");
+    val.textContent=cfg.fmt(Number(input.value));
+    var ends=row.querySelectorAll(".ends span");
+    ends[0].textContent=cfg.ends[0];ends[1].textContent=cfg.ends[1];
+    row.querySelector(".effect").textContent=cfg.effect;
+    input.addEventListener("input",function(){
+      cfg.set(Number(input.value));
+      val.textContent=cfg.fmt(Number(input.value));
+      scheduleRender();updatePredicted();
+    });
+    input.addEventListener("change",function(){refresh(false,true,true);});
+    wrap.appendChild(row);
+  });
+}
+function buildBases(){
+  var row=$("baseRow");row.innerHTML="";
+  BASES.forEach(function(base){
+    var b=document.createElement("button");
+    b.type="button";b.textContent=base.name;b.dataset.value=base.value;
+    b.setAttribute("aria-pressed",state.base===base.value?"true":"false");
+    b.addEventListener("click",function(){
+      state.base=base.value;$("baseNote").textContent=base.note;refresh(false);
+    });
+    row.appendChild(b);
+  });
+}
+function updatePressed(){
+  Array.prototype.forEach.call($("garmentRow").children,function(b){
+    b.setAttribute("aria-pressed",state.garment===b.dataset.key?"true":"false");
+  });
+  Array.prototype.forEach.call($("patternGrid").children,function(b){
+    b.setAttribute("aria-pressed",state.pattern===b.dataset.key?"true":"false");
+  });
+  Array.prototype.forEach.call($("baseRow").children,function(b){
+    b.setAttribute("aria-pressed",state.base===b.dataset.value?"true":"false");
+  });
+  $("btnView").textContent=state.view==="front"?"Show back":"Show front";
+  $("btnView").setAttribute("aria-pressed",state.view==="back"?"true":"false");
+  $("btnUndo").disabled=historyStack.length<2;
+}
+function updateMuddyWarning(){
+  var warn=$("muddyWarn"),bad=[],n=state.colors.length;
+  for(var i=0;i<n;i++){
+    var a=hslOf(state.colors[i]),b=hslOf(state.colors[(i+1)%n]);
+    if(a.s<0.35||b.s<0.35)continue;
+    var diff=Math.abs(a.h-b.h);diff=Math.min(diff,360-diff);
+    if(diff>145&&diff<215)bad.push(colorName(state.colors[i])+" and "+colorName(state.colors[(i+1)%n]).toLowerCase());
+  }
+  if(bad.length&&n>2){
+    warn.hidden=false;
+    warn.textContent="Watch out: "+bad[0]+" sit side by side. Opposite colors mix into brown. Add white space or reorder them.";
+  }else{warn.hidden=true;warn.textContent="";}
+}
+function updateFabricWarn(){
+  var warn=$("fabricWarn"),text=FABRICS[state.fabric].warn;
+  warn.hidden=!text;warn.textContent=text;
+}
+function levelWord(v){return v<0.33?"Low":(v<0.67?"Medium":"High");}
+function updatePredicted(){
+  var der=derived(state),wrap=$("predicted");wrap.innerHTML="";
+  [["Predicted bleed",levelWord(der.bleed)],
+   ["Predicted white lines",levelWord(der.white)],
+   ["Predicted color strength",levelWord(der.strength)]].forEach(function(f){
+    var d=document.createElement("span");d.className="chip";
+    d.textContent=f[0]+": "+f[1];
+    wrap.appendChild(d);
+  });
+}
+function updateMeta(){
+  var p=PATTERNS[state.pattern];
+  $("designName").textContent=designTitle();
+  var counts={2:"Two",3:"Three",4:"Four",5:"Five",6:"Six"};
+  $("designSub").textContent=p.name+" pattern. "+counts[state.colors.length]+
+    " colors. "+p.diff+" fold. "+(state.view==="front"?"Front":"Back")+" view.";
+  var ci=centerInches();
+  $("centerReadout").textContent=isCenterPattern()?
+    "Center: "+ci.left+" in from left, "+ci.top+" in from top.":"";
+  var strip=$("swatchStrip");strip.innerHTML="";
+  state.colors.forEach(function(c){
+    var s=document.createElement("span");s.style.background=c;strip.appendChild(s);
+  });
+  var hint=$("stageHint");
+  if(isCenterPattern()){
+    hint.textContent="Tap the item to move the center. Arrow keys work too.";
+    hint.style.display="";
+  }else hint.style.display="none";
+  $("likelyLabel").textContent="Likely result - "+(p.kind==="ice"||state.pattern==="crumple"?"loose pattern":"exact layout, loose edges");
+  $("preview").setAttribute("aria-label",
+    designTitle()+", "+state.view+" view. Colors: "+
+    state.colors.map(colorName).join(", ")+". Use arrow keys to move the pattern center.");
+}
+
+/* ---------- Render orchestration ---------- */
+var renderQueued=false,thumbTimer=null;
+function renderAll(){
+  renderPattern(patternCanvas,state.pattern,state);
+  drawPreview($("preview"));
+  drawPlacementMap();
+  updateRecipe();updateMeta();updateMuddyWarning();updateFabricWarn();updatePredicted();
+  if(!$("photoCompare").hidden){
+    var tmp=document.createElement("canvas");tmp.width=400;tmp.height=400;
+    drawPreview(tmp);
+    $("photoPreviewImg").src=tmp.toDataURL("image/png");
+  }
+  scheduleThumbs();
+}
+function scheduleRender(){
+  if(renderQueued)return;
+  renderQueued=true;
+  requestAnimationFrame(function(){
+    renderQueued=false;
+    renderPattern(patternCanvas,state.pattern,state);
+    drawPreview($("preview"));
+  });
+}
+function scheduleThumbs(){
+  clearTimeout(thumbTimer);
+  thumbTimer=setTimeout(renderThumbs,280);
+}
+var thumbGen=0;
+function renderThumbs(){
+  var key=JSON.stringify([state.colors,state.base,state.seed,state.fabric,
+    Math.round(state.scale*20),Math.round(state.band*20),Math.round(state.damp*20),
+    Math.round(state.dyeAmt*20),state.cure,Math.round(state.warmth*20),
+    Math.round(state.cx*20),Math.round(state.cy*20)]);
+  if(key===thumbKey)return;
+  thumbKey=key;
+  var gen=++thumbGen;
+  var queue=Object.keys(patternThumbs);
+  /* selected pattern first, then the rest in small slices */
+  queue.sort(function(a,b){return a===state.pattern?-1:(b===state.pattern?1:0);});
+  var snapshot=JSON.parse(JSON.stringify(state));
+  function slice(){
+    if(gen!==thumbGen)return;
+    var count=0;
+    while(queue.length&&count<3){
+      var k=queue.shift();
+      renderPattern(patternThumbs[k],k,snapshot);
+      count++;
+    }
+    if(queue.length)setTimeout(slice,0);
+  }
+  setTimeout(slice,0);
+}
+function pushHistory(){
+  var snap=JSON.stringify(state);
+  if(historyStack[historyStack.length-1]!==snap){
+    historyStack.push(snap);
+    if(historyStack.length>40)historyStack.shift();
+  }
+}
+function refresh(colorsChanged,keepSlots,pushHist){
+  if(pushHist!==false)pushHistory();
+  if(colorsChanged&&!keepSlots)buildColorSlots();
+  if(colorsChanged&&keepSlots){
+    var slots=$("colorSlots").children;
+    for(var i=0;i<slots.length&&i<state.colors.length;i++){
+      var nm=slots[i].querySelector(".cname"),hx=slots[i].querySelector(".chex");
+      if(nm)nm.textContent=(i+1)+". "+colorName(state.colors[i]);
+      if(hx)hx.textContent=state.colors[i].toUpperCase();
+    }
+  }
+  updatePressed();
+  renderAll();
+  updatePressed();
+}
+function applyState(obj){
+  var defaults={scale:0.5,band:0.55,damp:0.5,dyeAmt:0.6,cure:12,warmth:0.5,
+    base:"#ffffff",seed:11,cx:0.5,cy:0.46,view:"front",fabric:"cotton",weight:"medium",size:"M"};
+  Object.keys(defaults).forEach(function(k){if(obj[k]===undefined)obj[k]=defaults[k];});
+  if(!FABRICS[obj.fabric])obj.fabric="cotton";
+  if(!SIZES[obj.size])obj.size="M";
+  if(!WEIGHTS[obj.weight])obj.weight="medium";
+  state=obj;
+  buildNoise(state.seed);buildShade();
+  buildSliders();buildColorSlots();
+  $("fabricSelect").value=state.fabric;
+  $("weightSelect").value=state.weight;
+  $("sizeSelect").value=state.size;
+  stepIndex=-1;
+  refresh(true);
+}
+</script>
+<script>
+"use strict";
+/* ---------- Config, analytics, saves, share, shopping, PWA ---------- */
+var TIE_DYE_CONFIG={
+  publicUrl:"https://nitrocode.github.io/tie-dye-simulator/",
+  plausible:{domain:"",scriptSrc:"https://plausible.io/js/script.js"},
+  affiliate:{amazonTag:"",walmartId:""}
+};
+window.TIE_DYE_CONFIG=TIE_DYE_CONFIG;
+var LS_SAVES="tieDye.saves.v1",LS_EVENTS="tieDye.events.v1",LS_PRO="tieDye.proVariant.v1";
+function lsGet(key){try{return window.localStorage.getItem(key);}catch(e){return null;}}
+function lsSet(key,val){try{window.localStorage.setItem(key,val);return true;}catch(e){return false;}}
+function lsRemove(key){try{window.localStorage.removeItem(key);}catch(e){}}
+
+var eventLog=null;
+function loadEvents(){
+  if(eventLog)return eventLog;
+  try{eventLog=JSON.parse(lsGet(LS_EVENTS)||"[]");}catch(e){eventLog=[];}
+  if(!Array.isArray(eventLog))eventLog=[];
+  return eventLog;
+}
+function trackEvent(name,props){
+  var entry={event:name,at:new Date().toISOString(),
+    pattern:state.pattern,garment:state.garment,props:props||{}};
+  var log=loadEvents();
+  log.push(entry);
+  if(log.length>500)log=log.slice(log.length-500);
+  eventLog=log;
+  lsSet(LS_EVENTS,JSON.stringify(log));
+  if(TIE_DYE_CONFIG.plausible.domain&&typeof window.plausible==="function"){
+    try{window.plausible(name,{props:entry.props});}catch(e){}
+  }
+}
+function setupAnalytics(){
+  var cfg=TIE_DYE_CONFIG.plausible;
+  if(!cfg.domain)return; /* default: no third-party tracker */
+  window.plausible=window.plausible||function(){
+    (window.plausible.q=window.plausible.q||[]).push(arguments);};
+  var s=document.createElement("script");
+  s.defer=true;s.src=cfg.scriptSrc;s.setAttribute("data-domain",cfg.domain);
+  document.head.appendChild(s);
+}
+
+/* Persistent saves. Session saves merge into device storage. */
+function persistSaved(){
+  var ok=lsSet(LS_SAVES,JSON.stringify(savedDesigns.slice(0,12)));
+  if(!ok)toast("Storage is full. Delete a saved design.");
+  return ok;
+}
+function loadPersistedSaves(){
+  var stored=[];
+  try{stored=JSON.parse(lsGet(LS_SAVES)||"[]");}catch(e){stored=[];}
+  if(!Array.isArray(stored))stored=[];
+  var seen={};
+  savedDesigns.concat(stored).forEach(function(entry){
+    if(!entry||!entry.state||!entry.thumb)return;
+    var key=JSON.stringify(entry.state);
+    if(seen[key])return;
+    seen[key]=true;
+    if(savedDesigns.indexOf(entry)<0)savedDesigns.push(entry);
+  });
+  savedDesigns=savedDesigns.slice(0,12);
+  savedDesigns.forEach(function(e){if(e.id>savedSeq)savedSeq=e.id;});
+  persistSaved();
+}
+
+/* Share links. Hash state works on static hosts. */
+function shareBaseUrl(){
+  var host=window.location.hostname||"";
+  if(/(^|\.)github\.io$/.test(host)||host==="localhost"||host==="127.0.0.1"){
+    return window.location.origin+window.location.pathname;
+  }
+  return TIE_DYE_CONFIG.publicUrl;
+}
+function shareUrl(){
+  return shareBaseUrl()+"#d="+encodeURIComponent(encodeDesign(state));
+}
+function readShareState(){
+  var raw="";
+  if(window.location.hash.indexOf("#d=")===0)raw=window.location.hash.slice(3);
+  else{
+    var m=/[?&]d=([^&]+)/.exec(window.location.search||"");
+    if(m)raw=m[1];
+  }
+  if(!raw)return null;
+  try{return decodeDesign(decodeURIComponent(raw));}catch(e){return null;}
+}
+
+/* Shopping links. Search links stay correct without affiliate IDs. */
+function shopUrl(retailer,query,item){
+  var utm="utm_source=tie-dye-simulator&utm_medium=shopping-list&utm_campaign=shopping-list&utm_content="+encodeURIComponent(item);
+  if(retailer==="amazon"){
+    var url="https://www.amazon.com/s?k="+encodeURIComponent(query)+"&"+utm;
+    if(TIE_DYE_CONFIG.affiliate.amazonTag)
+      url+="&tag="+encodeURIComponent(TIE_DYE_CONFIG.affiliate.amazonTag);
+    return url;
+  }
+  return "https://www.walmart.com/search?q="+encodeURIComponent(query)+"&"+utm;
+}
+function shopItems(){
+  var p=PATTERNS[state.pattern],items=[];
+  state.colors.forEach(function(hex){
+    items.push({key:"dye-"+colorName(hex).toLowerCase(),
+      label:"Dye: "+colorName(hex)+" fiber reactive dye",
+      query:colorName(hex)+" fiber reactive dye procion mx powder"});
+  });
+  items.push({key:"blank",label:"Blank: "+itemDescription(),
+    query:itemDescription().replace(/\(.*\)/,"")+" blank"});
+  items.push({key:"soda-ash",label:"Soda ash for the soak",
+    query:"soda ash sodium carbonate tie dye"});
+  if(p.kind!=="ice"&&p.kind!=="bleach")
+    items.push({key:"bottles",label:state.colors.length+" squeeze bottles for dye",
+      query:"tie dye squeeze bottles applicator "+state.colors.length+" pack"});
+  if(p.kind==="ice")
+    items.push({key:"ice",label:"Ice cubes, one bag",query:"ice cubes bag"});
+  items.push({key:"bands",label:"Bands and ties: "+p.bands,
+    query:(p.bands.toLowerCase().indexOf("sinew")>=0?"waxed artificial sinew tie dye":"rubber bands tie dye assorted")});
+  items.push({key:"gloves",label:"Nitrile gloves and eye protection",
+    query:"nitrile gloves disposable safety glasses"});
+  return items;
+}
+function renderShopLinks(){
+  var wrap=document.getElementById("shopLinks");
+  if(!wrap)return;
+  wrap.innerHTML="";
+  shopItems().forEach(function(item){
+    var row=document.createElement("div");row.className="shop-row";
+    var what=document.createElement("span");what.className="what";
+    what.textContent=item.label;row.appendChild(what);
+    [["amazon","Amazon"],["walmart","Walmart"]].forEach(function(r){
+      var a=document.createElement("a");
+      a.href=shopUrl(r[0],item.query,item.key);
+      a.target="_blank";a.rel="sponsored noopener";
+      a.textContent=r[1];
+      a.setAttribute("aria-label","Search "+r[1]+" for "+item.label);
+      a.addEventListener("click",function(){
+        trackEvent("shopping_click",{item:item.key,retailer:r[0]});
+      });
+      row.appendChild(a);
+    });
+    wrap.appendChild(row);
+  });
+}
+
+/* Pro interest. No payment. Core patterns stay free. */
+function proVariant(){
+  var v=lsGet(LS_PRO);
+  if(v!=="A"&&v!=="B"){
+    v=Math.random()<0.5?"A":"B";
+    lsSet(LS_PRO,v);
+  }
+  return v;
+}
+function setupPro(){
+  var v=proVariant();
+  var price=v==="A"?"$4.99 per month":"$29 one time";
+  $("btnPro").addEventListener("click",function(){
+    trackEvent("pro_interest",{variant:v,price:price});
+    $("proNote").hidden=false;
+    toast("Interest noted. Pro is not open yet.");
+  });
+}
+
+/* PWA. Manifest and worker load only on normal web hosts. */
+var deferredInstall=null;
+function updateNetStatus(extra){
+  var el=$("netStatus");
+  if(!el)return;
+  el.textContent=(navigator.onLine?
+    "Online. Designs save on this device.":
+    "Offline. Saved designs and recipes still work.")+(extra?" "+extra:"");
+}
+function isNormalHost(){
+  var host=window.location.hostname||"";
+  return /(^|\.)github\.io$/.test(host)||host==="localhost"||host==="127.0.0.1";
+}
+function setupPwa(){
+  updateNetStatus("");
+  window.addEventListener("online",function(){updateNetStatus("");});
+  window.addEventListener("offline",function(){updateNetStatus("");});
+  window.addEventListener("beforeinstallprompt",function(ev){
+    ev.preventDefault();
+    deferredInstall=ev;
+    $("btnInstall").hidden=false;
+  });
+  window.addEventListener("appinstalled",function(){
+    deferredInstall=null;$("btnInstall").hidden=true;
+    toast("App installed.");
+  });
+  if(!isNormalHost())return;
+  var manifest=document.createElement("link");
+  manifest.rel="manifest";manifest.href="./manifest.webmanifest";
+  document.head.appendChild(manifest);
+  var icon=document.createElement("link");
+  icon.rel="icon";icon.type="image/svg+xml";icon.href="./icon.svg";
+  document.head.appendChild(icon);
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("./sw.js").then(function(){
+      updateNetStatus("Offline copy is ready.");
+    }).catch(function(){/* silent: host may not serve sw.js yet */});
+  }
+}
+function bindNewFeatures(){
+  setupAnalytics();
+  setupPro();
+  $("btnShare").addEventListener("click",function(){
+    trackEvent("share_link",{method:"copy_link"});
+    copyText(shareUrl(),"Share link copied.");
+  });
+  $("btnInstall").addEventListener("click",function(){
+    if(!deferredInstall){toast("Use the browser menu to install.");return;}
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(function(choice){
+      trackEvent("install_prompt",{outcome:choice.outcome});
+      deferredInstall=null;$("btnInstall").hidden=true;
+    });
+  });
+}
+</script>
+<script>
+"use strict";
+/* ---------- Actions ---------- */
+function hslToHex(h,s,l){
+  var c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  var r=0,g=0,b=0;
+  if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}
+  else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+  return rgbToHex((r+m)*255,(g+m)*255,(b+m)*255);
+}
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");
+  ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");}catch(e){}
+  ta.remove();
+}
+function copyText(text,msg){
+  function done(){toast(msg);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();});
+  }else{fallbackCopy(text);done();}
+}
+function renderSaved(){
+  var gallery=$("gallery");gallery.innerHTML="";
+  savedDesigns.forEach(function(entry){
+    var wrap=document.createElement("div");wrap.className="saved";
+    var b=document.createElement("button");
+    b.type="button";b.className="thumb";
+    b.setAttribute("aria-label","Load saved design: "+entry.title);
+    var img=document.createElement("img");img.src=entry.thumb;img.alt=entry.title;
+    b.appendChild(img);
+    b.addEventListener("click",function(){
+      applyState(JSON.parse(JSON.stringify(entry.state)));
+      toast("Saved design loaded.");
+    });
+    var cmp=document.createElement("button");
+    cmp.type="button";cmp.className="cmp";
+    var active=compareIds.indexOf(entry.id)>=0;
+    cmp.textContent=active?"Comparing":"Compare";
+    cmp.setAttribute("aria-pressed",active?"true":"false");
+    cmp.addEventListener("click",function(){
+      var at=compareIds.indexOf(entry.id);
+      if(at>=0)compareIds.splice(at,1);
+      else{
+        compareIds.push(entry.id);
+        if(compareIds.length>2)compareIds.shift();
+      }
+      renderSaved();renderCompare();
+    });
+    var del=document.createElement("button");
+    del.type="button";del.className="cmp";del.textContent="Delete";
+    del.setAttribute("aria-label","Delete saved design: "+entry.title);
+    del.addEventListener("click",function(){
+      savedDesigns=savedDesigns.filter(function(e){return e.id!==entry.id;});
+      compareIds=compareIds.filter(function(id){return id!==entry.id;});
+      persistSaved();renderSaved();renderCompare();
+      toast("Saved design deleted.");
+    });
+    wrap.appendChild(b);wrap.appendChild(cmp);wrap.appendChild(del);
+    gallery.appendChild(wrap);
+  });
+  $("galleryNote").hidden=savedDesigns.length===0;
+}
+function renderCompare(){
+  var area=$("compareArea");
+  var chosen=savedDesigns.filter(function(e){return compareIds.indexOf(e.id)>=0;});
+  if(chosen.length<2){area.hidden=true;area.innerHTML="";return;}
+  area.hidden=false;area.innerHTML="";
+  chosen.forEach(function(entry){
+    var fig=document.createElement("figure");
+    var img=document.createElement("img");img.src=entry.thumb;img.alt=entry.title;
+    var cap=document.createElement("figcaption");cap.textContent=entry.title;
+    fig.appendChild(img);fig.appendChild(cap);area.appendChild(fig);
+  });
+}
+function bindActions(){
+  $("btnVariation").addEventListener("click",function(){
+    state.seed=Math.floor(Math.random()*100000)+1;
+    buildNoise(state.seed);buildShade();thumbKey="";
+    refresh(false);
+    toast("New variation ready.");
+  });
+  $("btnUndo").addEventListener("click",function(){
+    if(historyStack.length<2)return;
+    historyStack.pop();
+    var prev=JSON.parse(historyStack[historyStack.length-1]);
+    applyState(prev);
+    historyStack.pop();pushHistory();updatePressed();
+    toast("Undone.");
+  });
+  document.addEventListener("keydown",function(ev){
+    if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="z"){
+      ev.preventDefault();$("btnUndo").click();
+    }
+  });
+  $("btnView").addEventListener("click",function(){
+    state.view=state.view==="front"?"back":"front";
+    refresh(false);
+  });
+  $("btnAddColor").addEventListener("click",function(){
+    if(state.colors.length>=6)return;
+    var last=hslOf(state.colors[state.colors.length-1]);
+    state.colors.push(hslToHex((last.h+55)%360,0.72,0.55));
+    refresh(true);
+  });
+  $("btnShuffle").addEventListener("click",function(){
+    for(var i=state.colors.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var t=state.colors[i];state.colors[i]=state.colors[j];state.colors[j]=t;
+    }
+    refresh(true);
+  });
+  $("btnSurprise").addEventListener("click",function(){
+    var count=3+Math.floor(Math.random()*3),start=Math.random()*360,step=360/count;
+    state.colors=[];
+    for(var i=0;i<count;i++){
+      state.colors.push(hslToHex((start+step*i+Math.random()*24)%360,
+        0.62+Math.random()*0.3,0.48+Math.random()*0.18));
+    }
+    refresh(true);
+    toast("New color set ready.");
+  });
+  $("patternSearch").addEventListener("input",function(ev){
+    patternQuery=ev.target.value.trim().toLowerCase();
+    buildPatterns();updatePressed();scheduleThumbs();
+  });
+  $("fabricSelect").addEventListener("change",function(ev){state.fabric=ev.target.value;refresh(false);});
+  $("weightSelect").addEventListener("change",function(ev){state.weight=ev.target.value;refresh(false);});
+  $("sizeSelect").addEventListener("change",function(ev){state.size=ev.target.value;refresh(false);});
+  var preview=$("preview");
+  preview.addEventListener("pointerdown",function(ev){
+    if(!isCenterPattern())return;
+    var rect=ev.currentTarget.getBoundingClientRect();
+    var x=(ev.clientX-rect.left)/rect.width,y=(ev.clientY-rect.top)/rect.height;
+    state.cx=clamp((x*1000-40)/920,0.08,0.92);
+    state.cy=clamp((y*1000-40)/920,0.08,0.92);
+    refresh(false);
+    toast("Center moved. The recipe uses this point.");
+  });
+  preview.addEventListener("keydown",function(ev){
+    var step=ev.shiftKey?0.05:0.015,moved=true;
+    if(ev.key==="ArrowLeft")state.cx=clamp(state.cx-step,0.08,0.92);
+    else if(ev.key==="ArrowRight")state.cx=clamp(state.cx+step,0.08,0.92);
+    else if(ev.key==="ArrowUp")state.cy=clamp(state.cy-step,0.08,0.92);
+    else if(ev.key==="ArrowDown")state.cy=clamp(state.cy+step,0.08,0.92);
+    else moved=false;
+    if(moved){ev.preventDefault();refresh(false);}
+  });
+  $("btnDownload").addEventListener("click",function(){
+    var out=document.createElement("canvas");
+    out.width=1080;out.height=1300;
+    var ctx=out.getContext("2d");
+    ctx.fillStyle="#f6f7fb";ctx.fillRect(0,0,1080,1300);
+    var tmp=document.createElement("canvas");tmp.width=1000;tmp.height=1000;
+    drawPreview(tmp);
+    ctx.drawImage(tmp,40,20,1000,1000);
+    ctx.fillStyle="#17171f";
+    ctx.font="800 44px 'Bricolage Grotesque',sans-serif";
+    ctx.fillText(designTitle(),48,1096);
+    ctx.font="400 28px 'Public Sans',sans-serif";ctx.fillStyle="#5b5e6e";
+    ctx.fillText("Likely result. Real dye will vary.",48,1142);
+    ctx.fillText(state.colors.map(function(c){return c.toUpperCase();}).join("  "),48,1186);
+    state.colors.forEach(function(c,i){
+      ctx.fillStyle=c;ctx.fillRect(48+i*62,1210,52,40);
+    });
+    var a=document.createElement("a");
+    a.href=out.toDataURL("image/png");
+    a.download="tie-dye-design.png";
+    document.body.appendChild(a);a.click();a.remove();
+    trackEvent("png_download",{});
+    toast("PNG saved.");
+  });
+  $("btnSave").addEventListener("click",function(){
+    var tmp=document.createElement("canvas");tmp.width=240;tmp.height=240;
+    var tctx=tmp.getContext("2d");
+    tctx.fillStyle="#f6f7fb";tctx.fillRect(0,0,240,240);
+    drawPreview(tmp);
+    savedDesigns.unshift({
+      id:++savedSeq,
+      title:designTitle(),
+      thumb:tmp.toDataURL("image/jpeg",0.82),
+      state:JSON.parse(JSON.stringify(state))
+    });
+    if(savedDesigns.length>12)savedDesigns.pop();
+    persistSaved();
+    renderSaved();
+    trackEvent("save_design",{saved:savedDesigns.length});
+    toast("Design saved on this device.");
+  });
+  $("btnCopyCode").addEventListener("click",function(){
+    trackEvent("share_link",{method:"design_code"});
+    copyText(encodeDesign(state),"Design code copied.");
+  });
+  $("btnLoadCode").addEventListener("click",function(){
+    try{
+      applyState(decodeDesign($("codeInput").value));
+      toast("Design code loaded.");
+    }catch(e){
+      toast("That code did not load. Check the full code.");
+    }
+  });
+  $("btnCopyRecipe").addEventListener("click",function(){
+    trackEvent("recipe_copy",{});
+    copyText(recipeText(),"Recipe copied.");
+  });
+  $("btnDownloadRecipe").addEventListener("click",function(){
+    var blob=new Blob([recipeText()],{type:"text/plain"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url;a.download="tie-dye-recipe.txt";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},2000);
+    trackEvent("recipe_download",{});
+    toast("Recipe saved.");
+  });
+  $("btnNextStep").addEventListener("click",function(){
+    var total=recipeData().steps.length;
+    if(stepIndex>=total-1){stepIndex=total;toast("Dye day steps done. Cure, rinse, and compare.");}
+    else stepIndex++;
+    updateRecipe();
+    var active=$("stepList").querySelector(".active");
+    if(active)active.scrollIntoView({block:"nearest",behavior:"smooth"});
+  });
+  $("btnResetSteps").addEventListener("click",function(){
+    stepIndex=-1;updateRecipe();toast("Steps reset.");
+  });
+  var photoUrl=null;
+  $("photoInput").addEventListener("change",function(ev){
+    var file=ev.target.files&&ev.target.files[0];
+    if(!file)return;
+    if(photoUrl)URL.revokeObjectURL(photoUrl);
+    photoUrl=URL.createObjectURL(file);
+    $("photoResultImg").src=photoUrl;
+    $("photoCompare").hidden=false;
+    $("photoNote").hidden=false;
+    $("btnClearPhoto").hidden=false;
+    renderAll();
+    toast("Result photo added.");
+  });
+  $("btnClearPhoto").addEventListener("click",function(){
+    if(photoUrl)URL.revokeObjectURL(photoUrl);
+    photoUrl=null;
+    $("photoInput").value="";
+    $("photoCompare").hidden=true;
+    $("photoNote").hidden=true;
+    $("btnClearPhoto").hidden=true;
+  });
+  Array.prototype.forEach.call($("batchRow").children,function(b){
+    b.addEventListener("click",function(){
+      Array.prototype.forEach.call($("batchRow").children,function(x){
+        x.setAttribute("aria-pressed",x===b?"true":"false");
+      });
+      updateBatch(Number(b.dataset.batch));
+      trackEvent("batch_plan",{shirts:Number(b.dataset.batch)});
+    });
+  });
+}
+
+/* ---------- Group planner ---------- */
+function updateBatch(shirts){
+  var dyeOz=shirts*12,sodaCups=Math.ceil(shirts/5),bands=shirts*6;
+  var facts=[
+    [shirts+" blanks","White cotton shirts, mixed sizes"],
+    [dyeOz+" oz","Mixed dye, all colors"],
+    [sodaCups+" cups","Soda ash for soak tubs"],
+    [bands+" bands","Rubber bands, plus spares"],
+    [shirts+" pairs","Gloves"],
+    [Math.ceil(shirts/5)+" tubs","Soak and rinse tubs"]
+  ];
+  var wrap=$("batchFacts");wrap.innerHTML="";
+  facts.forEach(function(f){
+    var d=document.createElement("div");d.className="fact";
+    d.innerHTML="<b></b><span></span>";
+    d.querySelector("b").textContent=f[0];
+    d.querySelector("span").textContent=f[1];
+    wrap.appendChild(d);
+  });
+  $("batchNote").textContent="Buy extra bands and gloves for "+shirts+
+    " shirts. Groups always use more than you expect. Set up one rinse station per five people.";
+}
+
+/* ---------- Init ---------- */
+buildNoise(state.seed);
+buildShade();
+buildGarments();
+buildFamilies();
+buildPatterns();
+buildPresets();
+buildColorSlots();
+buildSliders();
+buildBases();
+updateBatch(10);
+loadPersistedSaves();
+var sharedState=readShareState();
+if(sharedState)applyState(sharedState);
+bindActions();
+bindNewFeatures();
+setupPwa();
+pushHistory();
+renderSaved();
+renderAll();
+trackEvent("app_open",{source:sharedState?"share_link":"direct"});
+</script>
+</body>
+</html>
